@@ -28,10 +28,12 @@ Siehe `.env.example`. Kurzfassung:
 | Variable | Sichtbarkeit | Zweck |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Client | Supabase-Projekt-URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client | Publishable/Anon-Key (RLS schützt die Daten) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client | Anon-Key (RLS schützt die Daten) |
 | `SUPABASE_SECRET_KEY` | **nur Server** | Service-Role-Key (Admin-Client, Sync, Import) |
 | `HELLOCASH_API_TOKEN` | **nur Server** | helloCash API-Token (nur lesen) |
 | `HELLOCASH_API_BASE_URL` | Server | Basis-URL der helloCash-API |
+
+> Der Code akzeptiert auch `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` als alternativen Namen.
 
 ## Datenbank
 
@@ -79,7 +81,8 @@ Ausgelöst über `POST /api/hellocash/sync` (Auth erforderlich) bzw. die `/sync`
 | `/settings` | Login | Etiketten-Einstellungen |
 | `/sync` | Login | Sync auslösen + Historie |
 
-Alle internen Seiten sind über `src/proxy.ts` durch Supabase-Auth geschützt.
+Auth ist aktuell **deaktiviert** — `src/proxy.ts` lässt alle Anfragen durch. Zum Reaktivieren
+muss dort die Supabase-Session-Prüfung wieder eingebaut werden.
 
 ## Sicherheitsregeln
 
