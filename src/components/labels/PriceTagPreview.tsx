@@ -1,50 +1,123 @@
 'use client';
 
 import type { EffectiveProduct, LabelSettings } from '@/types';
-import { formatPrice } from '@/lib/labels/format';
 
-/** A single price tag, sized from the label settings (centimetres). */
+function parsePriceDisplay(cents: number | null): { main: string; cents: string } {
+  if (cents === null) return { main: '0', cents: '00' };
+  const abs = Math.abs(cents);
+  return {
+    main: String(Math.floor(abs / 100)),
+    cents: String(abs % 100).padStart(2, '0'),
+  };
+}
+
 export function PriceTag({
   product,
   settings,
 }: {
-  product: EffectiveProduct;
+  product: EffectiveProduct | null;
   settings: LabelSettings;
 }) {
   const symbol = settings.currency || '€';
+  const { main, cents: centsStr } = parsePriceDisplay(product?.price_cents ?? null);
+  const centsSize = Math.max(9, Math.round(settings.font_price * 0.35));
+
   return (
     <div
-      className="price-tag flex flex-col justify-between overflow-hidden border border-zinc-300 bg-white p-2 text-black"
       style={{
         width: `${settings.tag_w}cm`,
         height: `${settings.tag_h}cm`,
         fontFamily: settings.font_family,
+        border: '2px solid #111',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        background: '#fff',
+        color: '#111',
+        boxSizing: 'border-box',
       }}
     >
-      <div className="flex items-start justify-between gap-1">
-        <span style={{ fontSize: settings.font_mfr }} className="text-zinc-500">
-          {product.manufacturer ?? ''}
-        </span>
-        {product.icon ? (
-          <span style={{ fontSize: settings.icon_size }}>{product.icon}</span>
-        ) : null}
+      {/* Header – black bar */}
+      <div
+        style={{
+          background: '#111',
+          color: '#fff',
+          padding: '2px 5px',
+          fontWeight: 800,
+          fontSize: settings.font_mfr,
+          textTransform: 'uppercase',
+          flexShrink: 0,
+          lineHeight: 1.3,
+          letterSpacing: '0.03em',
+        }}
+      >
+        {product?.manufacturer || 'HERSTELLER'}
       </div>
-      <div style={{ fontSize: settings.font_name }} className="font-semibold leading-tight">
-        {product.name ?? ''}
+
+      {/* Body */}
+      <div style={{ flex: 1, padding: '4px 5px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* Product name */}
+        <div
+          style={{
+            fontWeight: 800,
+            fontSize: settings.font_name,
+            lineHeight: 1.2,
+            overflow: 'hidden',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+          }}
+        >
+          {product?.name || 'Produktname'}
+        </div>
+        {/* Quantity */}
+        <div style={{ fontSize: settings.font_qty, color: '#444', marginTop: 2, lineHeight: 1.2 }}>
+          {product?.quantity || ''}
+        </div>
+
+        {/* Price – pushed to bottom-right */}
+        <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
+          {product?.price_cents !== null && product?.price_cents !== undefined ? (
+            <div style={{ display: 'flex', alignItems: 'flex-start', lineHeight: 1 }}>
+              <span style={{ fontSize: settings.font_price, fontWeight: 900, lineHeight: 1 }}>
+                {main}
+              </span>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  paddingTop: Math.round(settings.font_price * 0.04),
+                }}
+              >
+                <span style={{ fontSize: centsSize, fontWeight: 800, lineHeight: 1 }}>{centsStr}</span>
+                <span style={{ fontSize: centsSize, fontWeight: 800, lineHeight: 1 }}>{symbol}</span>
+              </div>
+            </div>
+          ) : (
+            <span style={{ fontSize: settings.font_price * 0.4, color: '#aaa' }}>kein Preis</span>
+          )}
+        </div>
       </div>
-      <div className="flex items-end justify-between gap-1">
-        <span style={{ fontSize: settings.font_qty }} className="text-zinc-600">
-          {[product.quantity, product.unit].filter(Boolean).join(' ')}
-        </span>
-        <span style={{ fontSize: settings.font_price }} className="font-bold leading-none">
-          {formatPrice(product.price_cents, symbol)}
-        </span>
+
+      {/* Footer */}
+      <div
+        style={{
+          borderTop: '1.5px solid #111',
+          padding: '1px 5px',
+          fontSize: settings.font_unit,
+          textAlign: 'right',
+          flexShrink: 0,
+          lineHeight: 1.4,
+        }}
+      >
+        {settings.price_label || 'Price per:'} {product?.unit || '1 Stück'}
       </div>
     </div>
   );
 }
 
-/** The full A4 sheet of tags shown in print mode. */
+/** A4 sheet of tags for print mode. */
 export function PriceTagSheet({
   products,
   settings,
@@ -57,7 +130,7 @@ export function PriceTagSheet({
       className="print-sheet flex flex-wrap bg-white"
       style={{
         padding: `${settings.margin}mm`,
-        gap: `${settings.gap_v}cm ${settings.gap_h}cm`,
+        gap: `${settings.gap_v}mm ${settings.gap_h}mm`,
       }}
     >
       {products.map((product) => (
