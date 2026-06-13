@@ -43,8 +43,6 @@ export async function syncHellocash(
     // Articles that arrived but lacked a usable id were dropped by mapArticle.
     result.skipped_count = articles.length - normalized.length;
 
-    const categoryIdByName = await ensureCategories(supabase, normalized);
-
     // Load all existing hashes in one query.
     const { data: cacheRows } = await supabase
       .from('sync_cache')
@@ -73,11 +71,7 @@ export async function syncHellocash(
         result.unchanged_count += 1;
       } else {
         const isNew = previousHash === undefined;
-        const categoryId = article.category_name
-          ? (categoryIdByName.get(article.category_name) ?? null)
-          : null;
-
-        changedProducts.push(buildProductRow(article, categoryId, payloadHash, now));
+        changedProducts.push(buildProductRow(article, payloadHash, now));
         changedCacheRows.push(buildCacheRow(article, payloadHash, now));
 
         if (isNew) result.created_count += 1;
@@ -163,14 +157,14 @@ export async function syncHellocash(
 
 function buildProductRow(
   article: NormalizedArticle,
-  categoryId: string | null,
   payloadHash: string,
   now: string,
 ) {
   return {
     source: PROVIDER,
     source_id: article.external_id,
-    category_id: categoryId,
+    // category_id intentionally omitted: helloCash provides no category names.
+    // Omitting it preserves any category previously assigned (legacy import or manual edit).
     name: article.name,
     manufacturer: article.manufacturer,
     quantity: article.quantity,

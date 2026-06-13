@@ -26,6 +26,15 @@ const SAMPLE: EffectiveProduct = {
 const fieldClass =
   'rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
 
+const FONT_OPTIONS = [
+  { value: 'Arial, Helvetica, sans-serif', label: 'Arial (Standard)' },
+  { value: 'Inter, sans-serif', label: 'Inter' },
+  { value: 'Roboto, sans-serif', label: 'Roboto' },
+  { value: 'DM Sans, sans-serif', label: 'DM Sans' },
+  { value: 'Barlow, sans-serif', label: 'Barlow' },
+  { value: 'Nunito, sans-serif', label: 'Nunito' },
+];
+
 function Field({
   label, name, value, onChange, hint, type = 'text', step,
 }: {
@@ -168,7 +177,21 @@ export function LabelSettingsForm({
         <Section title="Text" description="Beschriftung und Schriftart.">
           <Field label="Währungssymbol" name="currency" value={v.currency} onChange={set('currency')} />
           <Field label="Preis-Label (Fußzeile)" name="price_label" value={v.price_label} onChange={set('price_label')} />
-          <Field label="Schriftart (CSS font-family)" name="font_family" value={v.font_family} onChange={set('font_family')} />
+          <label className="flex flex-col gap-1 sm:col-span-2">
+            <span className="text-xs font-medium text-zinc-700">Schriftart</span>
+            <select
+              name="font_family"
+              value={v.font_family}
+              onChange={(e) => set('font_family')(e.target.value)}
+              className={fieldClass}
+            >
+              {FONT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value} style={{ fontFamily: opt.value }}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </Section>
 
         <div className="flex items-center gap-3">

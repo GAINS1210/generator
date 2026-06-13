@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 const NAV_ITEMS = [
   { href: '/', label: 'Generator' },
   { href: '/products', label: 'Produkte' },
-  { href: '/labels', label: 'Preisschilder' },
   { href: '/sync', label: 'Sync' },
   { href: '/settings', label: 'Einstellungen' },
 ];
