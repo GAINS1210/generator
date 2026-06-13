@@ -20,21 +20,30 @@ function LoginForm() {
     setError(null);
     setPending(true);
 
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (signInError) {
-      setError(signInError.message);
+      if (signInError) {
+        setError(signInError.message);
+        setPending(false);
+        return;
+      }
+
+      // Refresh so the proxy sees the new session cookie, then navigate.
+      router.replace(redirectTo);
+      router.refresh();
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Verbindung zu Supabase fehlgeschlagen. Bitte Env-Vars prüfen.',
+      );
       setPending(false);
-      return;
     }
-
-    // Refresh so the proxy sees the new session cookie, then navigate.
-    router.replace(redirectTo);
-    router.refresh();
   }
 
   return (
