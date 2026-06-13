@@ -121,7 +121,7 @@ export function ProductPicker({
                     onClick={() => { onActivate(p.id); }}
                     className={`cursor-pointer border-t border-zinc-100 transition-colors ${
                       isActive
-                        ? 'bg-blue-50 ring-1 ring-inset ring-blue-400'
+                        ? 'bg-blue-50'
                         : isSelected
                           ? 'bg-blue-50/50'
                           : 'hover:bg-zinc-50'
