@@ -55,6 +55,10 @@ export async function syncHellocash(
 
     const now = new Date().toISOString();
     const seenExternalIds: string[] = [];
+    const [categoryIdByName, existingCategoryIdBySourceId] = await Promise.all([
+      ensureCategories(supabase, normalized),
+      loadExistingCategoryIds(supabase),
+    ]);
 
     // Buckets for batch writes.
     const unchangedIds: string[] = [];
@@ -71,7 +75,16 @@ export async function syncHellocash(
         result.unchanged_count += 1;
       } else {
         const isNew = previousHash === undefined;
-        changedProducts.push(buildProductRow(article, payloadHash, now));
+        changedProducts.push(
+          buildProductRow(
+            article,
+            payloadHash,
+            now,
+            existingCategoryIdBySourceId.get(article.external_id) ??
+              (article.category_name ? categoryIdByName.get(article.category_name) : null) ??
+              null,
+          ),
+        );
         changedCacheRows.push(buildCacheRow(article, payloadHash, now));
 
         if (isNew) result.created_count += 1;
@@ -159,12 +172,12 @@ function buildProductRow(
   article: NormalizedArticle,
   payloadHash: string,
   now: string,
+  categoryId: string | null,
 ) {
   return {
     source: PROVIDER,
     source_id: article.external_id,
-    // category_id intentionally omitted: helloCash provides no category names.
-    // Omitting it preserves any category previously assigned (legacy import or manual edit).
+    category_id: categoryId,
     name: article.name,
     manufacturer: article.manufacturer,
     quantity: article.quantity,
@@ -208,15 +221,37 @@ async function ensureCategories(
   );
 
   if (names.length > 0) {
-    await supabase
-      .from('categories')
-      .upsert(names.map((name) => ({ name })), { onConflict: 'name' });
+    const { data: existing } = await supabase.from('categories').select('name');
+    const existingNames = new Set((existing ?? []).map((row) => row.name as string));
+    const missingNames = names.filter((name) => !existingNames.has(name));
+
+    if (missingNames.length > 0) {
+      await supabase
+        .from('categories')
+        .insert(missingNames.map((name) => ({ name })));
+    }
   }
 
   const { data } = await supabase.from('categories').select('id, name');
   const map = new Map<string, string>();
   for (const row of data ?? []) {
     map.set(row.name as string, row.id as string);
+  }
+  return map;
+}
+
+async function loadExistingCategoryIds(
+  supabase: SupabaseClient,
+): Promise<Map<string, string>> {
+  const { data } = await supabase
+    .from('products')
+    .select('source_id, category_id')
+    .eq('source', PROVIDER)
+    .not('category_id', 'is', null);
+
+  const map = new Map<string, string>();
+  for (const row of data ?? []) {
+    map.set(row.source_id as string, row.category_id as string);
   }
   return map;
 }

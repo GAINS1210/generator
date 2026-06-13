@@ -21,6 +21,7 @@ const SAMPLE: EffectiveProduct = {
   icon: null,
   has_override: false,
   active: true,
+  created_at: null,
 };
 
 const fieldClass =
@@ -136,8 +137,7 @@ export function LabelSettingsForm({
     }
   }
 
-  // Scale the preview so a 5 cm tag fits the sidebar nicely.
-  const previewZoom = 1.6;
+  const previewZoom = 1;
   const tagWpx = previewSettings.tag_w * (96 / 2.54) * previewZoom;
   const tagHpx = previewSettings.tag_h * (96 / 2.54) * previewZoom;
 
@@ -212,7 +212,10 @@ export function LabelSettingsForm({
           <div className="self-start text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
             Live-Vorschau
           </div>
-          <div style={{ width: Math.round(tagWpx), height: Math.round(tagHpx), overflow: 'hidden' }}>
+          <div
+            className="flex items-center justify-center"
+            style={{ width: Math.round(tagWpx), height: Math.round(tagHpx), overflow: 'hidden' }}
+          >
             <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top left' }}>
               <PriceTag product={SAMPLE} settings={previewSettings} />
             </div>

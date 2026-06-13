@@ -61,6 +61,7 @@ export function LabelsWorkbench({
 
   const tagWidthPx = settings.tag_w * (96 / 2.54);
   const tagHeightPx = settings.tag_h * (96 / 2.54);
+  const previewHeight = Math.max(180, Math.round(tagHeightPx * zoom) + 24);
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,13 +91,13 @@ export function LabelsWorkbench({
             </div>
 
             <div
-              className="flex justify-center overflow-hidden"
-              style={{ height: Math.round(tagHeightPx * zoom) }}
+              className="flex items-center justify-center overflow-hidden rounded-lg bg-zinc-50 p-3"
+              style={{ height: previewHeight }}
             >
               <div
                 style={{
                   transform: `scale(${zoom})`,
-                  transformOrigin: 'top center',
+                  transformOrigin: 'center',
                   flexShrink: 0,
                   width: tagWidthPx,
                   height: tagHeightPx,

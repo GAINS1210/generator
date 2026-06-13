@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { Category, EffectiveProduct, ProductEditFields } from '@/types';
@@ -56,6 +56,8 @@ function DialogBody({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'saved' | 'error'>('idle');
   const [fields, setFields] = useState<ProductEditFields>(() => ({
     name: product?.name ?? '',
     manufacturer: product?.manufacturer ?? '',
@@ -70,6 +72,10 @@ function DialogBody({
   const isManual = product?.source === 'manual';
 
   function set<K extends keyof ProductEditFields>(key: K, value: string) {
+    if (!isNew) {
+      setDirty(true);
+      setAutoSaveState('idle');
+    }
     setFields((f) => ({ ...f, [key]: value }));
   }
 
@@ -78,9 +84,31 @@ function DialogBody({
       setError(res.error ?? 'Speichern fehlgeschlagen');
       return;
     }
+    setDirty(false);
     router.refresh();
     onClose();
   }
+
+  useEffect(() => {
+    if (isNew || !product || !dirty || pending) return;
+
+    const timeout = window.setTimeout(() => {
+      startTransition(async () => {
+        const res = await saveProductEdit(product.id, fields);
+        if (!res.ok) {
+          setAutoSaveState('error');
+          setError(res.error ?? 'Automatisches Speichern fehlgeschlagen');
+          return;
+        }
+
+        setDirty(false);
+        setAutoSaveState('saved');
+        router.refresh();
+      });
+    }, 1800);
+
+    return () => window.clearTimeout(timeout);
+  }, [dirty, fields, isNew, pending, product, router]);
 
   function handleSave() {
     setError(null);
@@ -189,6 +217,19 @@ function DialogBody({
             ) : null}
           </div>
           <div className="flex items-center gap-2">
+            {!isNew ? (
+              <span className="text-xs text-zinc-400">
+                {pending
+                  ? 'Speichert ...'
+                  : autoSaveState === 'saved'
+                    ? 'Automatisch gespeichert'
+                    : autoSaveState === 'error'
+                      ? 'Autosave fehlgeschlagen'
+                      : dirty
+                        ? 'Autosave in Kürze'
+                        : ''}
+              </span>
+            ) : null}
             <button onClick={onClose} disabled={pending} className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-50">
               Abbrechen
             </button>

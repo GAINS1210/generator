@@ -1,10 +1,37 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
-import type { Category, EffectiveProduct } from '@/types';
+import type { Category, EffectiveProduct, ProductEditFields } from '@/types';
 import { formatPrice } from '@/lib/labels/format';
+import { saveProductEdit } from '@/lib/products/overrides';
 import { ProductEditDialog } from '@/components/products/ProductEditDialog';
+
+type EditableField = 'name' | 'manufacturer' | 'category_id' | 'ean' | 'price';
+type EditingCell = { productId: string; field: EditableField } | null;
+
+function centsToInput(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return '';
+  return (cents / 100).toFixed(2).replace('.', ',');
+}
+
+function productToFields(product: EffectiveProduct): ProductEditFields {
+  return {
+    name: product.name ?? '',
+    manufacturer: product.manufacturer ?? '',
+    quantity: product.quantity ?? '',
+    unit: product.unit ?? '',
+    price: centsToInput(product.price_cents),
+    ean: product.ean ?? '',
+    category_id: product.category_id ?? '',
+  };
+}
+
+function valueForField(product: EffectiveProduct, field: EditableField): string {
+  if (field === 'price') return centsToInput(product.price_cents);
+  return String(product[field] ?? '');
+}
 
 export function ProductsTable({
   products,
@@ -13,9 +40,15 @@ export function ProductsTable({
   products: EffectiveProduct[];
   categories: Category[];
 }) {
+  const router = useRouter();
+  const skipBlurSave = useRef(false);
+  const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string>('all');
   const [editing, setEditing] = useState<EffectiveProduct | null>(null);
+  const [editingCell, setEditingCell] = useState<EditingCell>(null);
+  const [draft, setDraft] = useState('');
+  const [inlineError, setInlineError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
   const filtered = useMemo(() => {
@@ -28,6 +61,124 @@ export function ProductsTable({
         .some((v) => v!.toLowerCase().includes(term));
     });
   }, [products, search, categoryId]);
+
+  function startInlineEdit(product: EffectiveProduct, field: EditableField) {
+    skipBlurSave.current = false;
+    setInlineError(null);
+    setEditingCell({ productId: product.id, field });
+    setDraft(valueForField(product, field));
+  }
+
+  function cancelInlineEdit() {
+    setEditingCell(null);
+    setDraft('');
+  }
+
+  function cancelWithoutSaving() {
+    skipBlurSave.current = true;
+    cancelInlineEdit();
+  }
+
+  function saveInlineEdit(product: EffectiveProduct, field: EditableField, value: string) {
+    const fields = productToFields(product);
+    fields[field] = value;
+    setInlineError(null);
+
+    startTransition(async () => {
+      const result = await saveProductEdit(product.id, fields);
+      if (!result.ok) {
+        setInlineError(result.error ?? 'Speichern fehlgeschlagen');
+        return;
+      }
+
+      cancelInlineEdit();
+      router.refresh();
+    });
+  }
+
+  function renderEditableCell(
+    product: EffectiveProduct,
+    field: EditableField,
+    display: ReactNode,
+    className = '',
+    align: 'left' | 'right' = 'left',
+  ) {
+    const isEditing = editingCell?.productId === product.id && editingCell.field === field;
+    const alignClass = align === 'right' ? 'text-right' : 'text-left';
+
+    if (isEditing && field === 'category_id') {
+      return (
+        <td className={`px-4 py-2.5 ${className}`} onClick={(e) => e.stopPropagation()}>
+          <select
+            autoFocus
+            value={draft}
+            disabled={pending}
+            onChange={(e) => saveInlineEdit(product, field, e.currentTarget.value)}
+            onBlur={cancelInlineEdit}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') cancelInlineEdit();
+            }}
+            className="w-full rounded-md border border-blue-300 bg-white px-2 py-1 text-sm text-zinc-900 outline-none ring-2 ring-blue-100 disabled:opacity-60"
+          >
+            <option value="">— keine —</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </td>
+      );
+    }
+
+    if (isEditing) {
+      return (
+        <td className={`px-4 py-2.5 ${className}`} onClick={(e) => e.stopPropagation()}>
+          <input
+            autoFocus
+            value={draft}
+            disabled={pending}
+            inputMode={field === 'price' ? 'decimal' : undefined}
+            onChange={(e) => setDraft(e.currentTarget.value)}
+            onBlur={(e) => {
+              if (skipBlurSave.current) {
+                skipBlurSave.current = false;
+                return;
+              }
+              saveInlineEdit(product, field, e.currentTarget.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelWithoutSaving();
+              }
+            }}
+            className={`w-full rounded-md border border-blue-300 bg-white px-2 py-1 text-sm text-zinc-900 outline-none ring-2 ring-blue-100 disabled:opacity-60 ${alignClass}`}
+          />
+        </td>
+      );
+    }
+
+    return (
+      <td className={`px-4 py-2.5 ${className}`}>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            startInlineEdit(product, field);
+          }}
+          className={`block min-h-6 w-full rounded px-1 py-0.5 transition-colors hover:bg-blue-100 focus:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-200 ${alignClass}`}
+          title="Direkt bearbeiten"
+        >
+          {display}
+        </button>
+      </td>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -46,7 +197,9 @@ export function ProductsTable({
         >
           <option value="all">Alle Kategorien</option>
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
           ))}
         </select>
         <button
@@ -54,19 +207,27 @@ export function ProductsTable({
           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
           Neues Produkt
         </button>
       </div>
 
       <p className="text-xs text-zinc-500">
-        {filtered.length} von {products.length} Produkten · Zeile anklicken zum Bearbeiten
+        {filtered.length} von {products.length} Produkten · Zellen anklicken zum Direktbearbeiten,
+        übrige Zeile für Details
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      {inlineError ? (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {inlineError}
+        </p>
+      ) : null}
+
+      <div className="max-h-[70vh] overflow-y-auto overflow-x-auto rounded-xl border border-zinc-200 bg-white">
         <table className="w-full border-collapse text-sm">
-          <thead className="bg-zinc-50 text-left text-[11px] uppercase tracking-wide text-zinc-500">
+          <thead className="sticky top-0 z-10 bg-zinc-50 text-left text-[11px] uppercase tracking-wide text-zinc-500">
             <tr>
               <th className="px-4 py-2.5 font-medium">Produkt</th>
               <th className="px-4 py-2.5 font-medium">Marke</th>
@@ -78,13 +239,17 @@ export function ProductsTable({
             </tr>
           </thead>
           <tbody>
-            {filtered.map((p) => (
+            {filtered.map((p, index) => (
               <tr
                 key={p.id}
                 onClick={() => setEditing(p)}
-                className="cursor-pointer border-t border-zinc-100 transition-colors hover:bg-blue-50/50"
+                className={`cursor-pointer border-t border-zinc-100 transition-colors hover:bg-blue-50/50 ${
+                  index === 0 ? 'animate-[mz-row-highlight_1.8s_ease-out]' : ''
+                }`}
               >
-                <td className="px-4 py-2.5">
+                {renderEditableCell(
+                  p,
+                  'name',
                   <div className="flex items-center gap-2">
                     {p.icon ? <span>{p.icon}</span> : null}
                     <span className="font-medium text-zinc-900">{p.name ?? '—'}</span>
@@ -93,14 +258,18 @@ export function ProductsTable({
                         geändert
                       </span>
                     ) : null}
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 text-zinc-700">{p.manufacturer || '—'}</td>
-                <td className="px-4 py-2.5 text-zinc-600">{p.category_name ?? '—'}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-zinc-500">{p.ean ?? '—'}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums font-medium text-zinc-900">
-                  {formatPrice(p.price_cents, p.currency === 'EUR' ? '€' : p.currency ?? '€')}
-                </td>
+                  </div>,
+                )}
+                {renderEditableCell(p, 'manufacturer', p.manufacturer || '—', 'text-zinc-700')}
+                {renderEditableCell(p, 'category_id', p.category_name ?? '—', 'text-zinc-600')}
+                {renderEditableCell(p, 'ean', p.ean ?? '—', 'font-mono text-xs text-zinc-500')}
+                {renderEditableCell(
+                  p,
+                  'price',
+                  formatPrice(p.price_cents, p.currency === 'EUR' ? '€' : p.currency ?? '€'),
+                  'tabular-nums font-medium text-zinc-900',
+                  'right',
+                )}
                 <td className="px-4 py-2.5">
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     p.source === 'manual' ? 'bg-blue-100 text-blue-700' : 'bg-zinc-100 text-zinc-600'

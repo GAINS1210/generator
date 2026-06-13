@@ -85,6 +85,7 @@ export interface EffectiveProduct {
   icon: string | null;
   has_override: boolean;
   active: boolean;
+  created_at: string | null;
 }
 
 export interface Category {

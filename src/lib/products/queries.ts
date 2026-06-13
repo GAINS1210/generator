@@ -10,32 +10,43 @@ export async function fetchEffectiveProducts(
   supabase: SupabaseClient,
   options: { includeHidden?: boolean; includeInactive?: boolean } = {},
 ): Promise<EffectiveProduct[]> {
-  const all: EffectiveProduct[] = [];
-  const CHUNK = 1000;
-  let from = 0;
+  async function fetchRows(includeCreatedAt: boolean): Promise<EffectiveProduct[]> {
+    const all: EffectiveProduct[] = [];
+    const CHUNK = 1000;
+    let from = 0;
 
-  while (true) {
-    let query = supabase
-      .from('effective_products')
-      .select(
-        'id, source, source_id, name, manufacturer, quantity, unit, price_cents, currency, ean, category_id, category_name, icon, has_override, active',
-      )
-      .order('name', { ascending: true })
-      .range(from, from + CHUNK - 1);
+    while (true) {
+      let query = supabase
+        .from('effective_products')
+        .select('*')
+        .order(includeCreatedAt ? 'created_at' : 'name', { ascending: !includeCreatedAt })
+        .range(from, from + CHUNK - 1);
 
-    if (!options.includeInactive) query = query.eq('active', true);
-    if (!options.includeHidden) query = query.eq('is_hidden', false);
+      if (includeCreatedAt) query = query.order('name', { ascending: true });
+      if (!options.includeInactive) query = query.eq('active', true);
+      if (!options.includeHidden) query = query.eq('is_hidden', false);
 
-    const { data, error } = await query;
-    if (error) throw new Error(`Failed to load effective products: ${error.message}`);
+      const { data, error } = await query;
+      if (error) {
+        if (includeCreatedAt && error.message.includes('created_at')) {
+          return fetchRows(false);
+        }
+        throw new Error(`Failed to load effective products: ${error.message}`);
+      }
 
-    const rows = (data ?? []) as EffectiveProduct[];
-    all.push(...rows);
-    if (rows.length < CHUNK) break;
-    from += CHUNK;
+      const rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        ...row,
+        created_at: includeCreatedAt ? (row.created_at as string | null) : null,
+      })) as EffectiveProduct[];
+      all.push(...rows);
+      if (rows.length < CHUNK) break;
+      from += CHUNK;
+    }
+
+    return all;
   }
 
-  return all;
+  return fetchRows(true);
 }
 
 /** Live inventory counts for the Sync dashboard. */

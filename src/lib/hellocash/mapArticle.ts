@@ -11,6 +11,7 @@ export interface NormalizedArticle {
   currency: string;
   ean: string | null;
   category_name: string | null;
+  category_external_id: string | null;
   provider_updated_at: string | null;
 }
 
@@ -37,6 +38,18 @@ export function mapArticle(article: HellocashArticle): NormalizedArticle | null 
   if (!external_id) return null;
 
   const fullName = str(article['article_name']);
+  const categoryExternalId = str(
+    article['article_category_id'] ??
+      article['article_categoryID'] ??
+      article['category_id'] ??
+      article['categoryId'],
+  );
+  const explicitCategoryName = str(
+    article['article_category_name'] ??
+      article['article_category'] ??
+      article['category_name'] ??
+      article['categoryName'],
+  );
 
   return {
     external_id,
@@ -49,9 +62,8 @@ export function mapArticle(article: HellocashArticle): NormalizedArticle | null 
     ),
     currency: 'EUR',
     ean: str(article['article_eanCode']),
-    // helloCash has no category name endpoint (all return 400); only a numeric ID.
-    // Categories that came from the legacy import remain intact in the DB.
-    category_name: null,
+    category_name: explicitCategoryName ?? (categoryExternalId ? `helloCash Kategorie ${categoryExternalId}` : null),
+    category_external_id: categoryExternalId,
     provider_updated_at: str(article['article_modified'] ?? article['article_updated_at']),
   };
 }

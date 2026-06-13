@@ -39,13 +39,18 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Persist on every change.
+  // Persist selection changes with a small delay so rapid table clicks do not
+  // hammer localStorage, while still protecting the current work on reload.
   useEffect(() => {
+    const timeout = window.setTimeout(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(selected)));
     } catch {
       /* ignore quota / private mode */
     }
+    }, 750);
+
+    return () => window.clearTimeout(timeout);
   }, [selected]);
 
   const toggle = useCallback((id: string) => {

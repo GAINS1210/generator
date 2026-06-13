@@ -35,13 +35,16 @@ export function PriceTag({
         background: '#fff',
         color: '#111',
         boxSizing: 'border-box',
+        printColorAdjust: 'exact',
+        WebkitPrintColorAdjust: 'exact',
       }}
     >
       {/* Header – black bar */}
       <div
         style={{
-          background: '#111',
+          background: '#000',
           color: '#fff',
+          boxShadow: 'inset 0 0 0 999px #000',
           padding: '2px 5px',
           fontWeight: 800,
           fontSize: settings.font_mfr,
@@ -111,6 +114,8 @@ export function PriceTag({
           textAlign: 'right',
           flexShrink: 0,
           lineHeight: 1.4,
+          printColorAdjust: 'exact',
+          WebkitPrintColorAdjust: 'exact',
         }}
       >
         {settings.price_label || 'Price per:'} {product?.unit || '1 Stück'}
