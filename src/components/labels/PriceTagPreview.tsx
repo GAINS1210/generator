@@ -49,6 +49,8 @@ export function PriceTag({
           flexShrink: 0,
           lineHeight: 1.3,
           letterSpacing: '0.03em',
+          printColorAdjust: 'exact',
+          WebkitPrintColorAdjust: 'exact',
         }}
       >
         {product?.manufacturer || 'HERSTELLER'}

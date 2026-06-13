@@ -22,7 +22,7 @@ export function LabelsWorkbench({
   const { selected, toggle, add, clear, count } = useSelection();
   const [activeId, setActiveId] = useState<string | null>(products[0]?.id ?? null);
   const [onlySelected, setOnlySelected] = useState(false);
-  const [zoom, setZoom] = useState(settings.zoom ?? 1.45);
+  const [zoom, setZoom] = useState(1.0);
   const [mode, setMode] = useState<'pick' | 'preview'>('pick');
   const [editing, setEditing] = useState<EffectiveProduct | null>(null);
 
@@ -90,14 +90,18 @@ export function LabelsWorkbench({
             </div>
 
             <div
-              style={{
-                width: Math.round(tagWidthPx * zoom),
-                height: Math.round(tagHeightPx * zoom),
-                overflow: 'hidden',
-                flexShrink: 0,
-              }}
+              className="flex justify-center overflow-hidden"
+              style={{ height: Math.round(tagHeightPx * zoom) }}
             >
-              <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
+              <div
+                style={{
+                  transform: `scale(${zoom})`,
+                  transformOrigin: 'top center',
+                  flexShrink: 0,
+                  width: tagWidthPx,
+                  height: tagHeightPx,
+                }}
+              >
                 <PriceTag product={activeProduct} settings={settings} />
               </div>
             </div>
