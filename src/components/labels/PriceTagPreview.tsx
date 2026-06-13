@@ -102,7 +102,7 @@ export function PriceTag({
                     fontSize: centsSize,
                     fontWeight: 800,
                     lineHeight: 1,
-                    marginTop: Math.round(settings.font_price * 0.02),
+                    marginTop: Math.round(settings.font_price * 0.16),
                     transform: `translateX(-${Math.max(1, Math.round(settings.font_price * 0.03))}px)`,
                   }}
                 >
