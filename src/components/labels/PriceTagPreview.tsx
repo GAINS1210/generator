@@ -1,6 +1,7 @@
 'use client';
 
 import type { EffectiveProduct, LabelSettings } from '@/types';
+import { normalizeLabelFontFamily } from '@/lib/labels/fonts';
 
 function parsePriceDisplay(cents: number | null): { main: string; cents: string } {
   if (cents === null) return { main: '0', cents: '00' };
@@ -27,7 +28,7 @@ export function PriceTag({
       style={{
         width: `${settings.tag_w}cm`,
         height: `${settings.tag_h}cm`,
-        fontFamily: settings.font_family,
+        fontFamily: normalizeLabelFontFamily(settings.font_family),
         border: '2px solid #111',
         display: 'flex',
         flexDirection: 'column',

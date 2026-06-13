@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow, DM_Sans, Geist, Geist_Mono, Inter, Nunito, Roboto } from "next/font/google";
 import "./globals.css";
 import { SelectionProvider } from "@/components/labels/SelectionContext";
 
@@ -11,6 +11,36 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const labelInter = Inter({
+  variable: "--font-label-inter",
+  subsets: ["latin"],
+  weight: ["400", "700", "800", "900"],
+});
+
+const labelRoboto = Roboto({
+  variable: "--font-label-roboto",
+  subsets: ["latin"],
+  weight: ["400", "700", "900"],
+});
+
+const labelDmSans = DM_Sans({
+  variable: "--font-label-dm-sans",
+  subsets: ["latin"],
+  weight: ["400", "700", "800", "900"],
+});
+
+const labelBarlow = Barlow({
+  variable: "--font-label-barlow",
+  subsets: ["latin"],
+  weight: ["400", "700", "800", "900"],
+});
+
+const labelNunito = Nunito({
+  variable: "--font-label-nunito",
+  subsets: ["latin"],
+  weight: ["400", "700", "800", "900"],
 });
 
 export const metadata: Metadata = {
@@ -26,7 +56,7 @@ export default function RootLayout({
   return (
     <html
       lang="de"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${labelInter.variable} ${labelRoboto.variable} ${labelDmSans.variable} ${labelBarlow.variable} ${labelNunito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <SelectionProvider>{children}</SelectionProvider>

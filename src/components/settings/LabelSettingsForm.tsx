@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 
 import type { EffectiveProduct, LabelSettings } from '@/types';
 import { PriceTag } from '@/components/labels/PriceTagPreview';
+import { LABEL_FONT_OPTIONS, normalizeLabelFontFamily } from '@/lib/labels/fonts';
 
 const SAMPLE: EffectiveProduct = {
   id: 'preview',
@@ -26,15 +27,6 @@ const SAMPLE: EffectiveProduct = {
 
 const fieldClass =
   'rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
-
-const FONT_OPTIONS = [
-  { value: 'Arial, Helvetica, sans-serif', label: 'Arial (Standard)' },
-  { value: 'Inter, sans-serif', label: 'Inter' },
-  { value: 'Roboto, sans-serif', label: 'Roboto' },
-  { value: 'DM Sans, sans-serif', label: 'DM Sans' },
-  { value: 'Barlow, sans-serif', label: 'Barlow' },
-  { value: 'Nunito, sans-serif', label: 'Nunito' },
-];
 
 function Field({
   label, name, value, onChange, hint, type = 'text', step,
@@ -93,7 +85,7 @@ export function LabelSettingsForm({
     font_unit: String(settings.font_unit),
     currency: settings.currency,
     price_label: settings.price_label,
-    font_family: settings.font_family,
+    font_family: normalizeLabelFontFamily(settings.font_family),
   });
 
   const set = (k: keyof typeof v) => (val: string) => {
@@ -121,7 +113,7 @@ export function LabelSettingsForm({
       font_unit: num(v.font_unit, settings.font_unit),
       currency: v.currency,
       price_label: v.price_label,
-      font_family: v.font_family,
+      font_family: normalizeLabelFontFamily(v.font_family),
     }),
     [v, settings],
   );
@@ -185,7 +177,7 @@ export function LabelSettingsForm({
               onChange={(e) => set('font_family')(e.target.value)}
               className={fieldClass}
             >
-              {FONT_OPTIONS.map((opt) => (
+              {LABEL_FONT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value} style={{ fontFamily: opt.value }}>
                   {opt.label}
                 </option>

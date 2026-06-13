@@ -4,6 +4,7 @@ import { updateTag } from 'next/cache';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { PRODUCTS_TAG } from '@/lib/products/queries';
+import { normalizeLabelFontFamily } from '@/lib/labels/fonts';
 import type { LabelSettings } from '@/types';
 
 const NUMERIC_FIELDS: (keyof LabelSettings)[] = [
@@ -29,7 +30,9 @@ export async function saveLabelSettings(formData: FormData) {
 
   for (const key of TEXT_FIELDS) {
     const raw = formData.get(key);
-    if (typeof raw === 'string' && raw.trim() !== '') payload[key] = raw.trim();
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      payload[key] = key === 'font_family' ? normalizeLabelFontFamily(raw) : raw.trim();
+    }
   }
 
   const { data: existing } = await supabase
