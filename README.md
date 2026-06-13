@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MuscleZone Pricetag Generator
 
-## Getting Started
+Internes Tool zum Erstellen von Preisschildern für einen Fitness-Supplement-Store.
+Es ist die saubere Neuauflage einer älteren PHP/HTML-App: gleiche Bedienlogik,
+aber moderner Stack und klare Trennung von Daten und Sicherheit.
 
-First, run the development server:
+## Tech Stack
+
+- **Next.js 16** (App Router, `proxy.ts` statt Middleware) + **React 19** + **TypeScript**
+- **Tailwind CSS v4**
+- **Supabase** Postgres (Daten) + Supabase Auth (Login)
+- **Vercel** Deployment
+- helloCash-Sync **nur serverseitig** (read-only)
+
+## Lokale Einrichtung
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # Werte eintragen
+npm run dev                  # http://localhost:3000
+npm run build                # Produktionsbuild / Typecheck
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Benötigte Env Vars
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Siehe `.env.example`. Kurzfassung:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Sichtbarkeit | Zweck |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Client | Supabase-Projekt-URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client | Publishable/Anon-Key (RLS schützt die Daten) |
+| `SUPABASE_SECRET_KEY` | **nur Server** | Service-Role-Key (Admin-Client, Sync, Import) |
+| `HELLOCASH_API_TOKEN` | **nur Server** | helloCash API-Token (nur lesen) |
+| `HELLOCASH_API_BASE_URL` | Server | Basis-URL der helloCash-API |
 
-## Learn More
+## Datenbank
 
-To learn more about Next.js, take a look at the following resources:
+Migrationen liegen in `supabase/migrations/` (additiv, nicht-destruktiv):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Tabelle / View | Rolle |
+| --- | --- |
+| `products` | Quell-Spiegel von helloCash (vom Sync gepflegt) |
+| `product_overrides` | **Lokale Änderungen** im Tool – Vorrang vor Quelldaten |
+| `categories` | Kategorien |
+| `sync_cache` | Hash je externem Artikel für inkrementellen Sync |
+| `sync_runs` | Sync-Protokoll (created/updated/unchanged/skipped) |
+| `label_settings` | Layout/Schrift/Abstände der Preisschilder |
+| `label_selection_sets` / `_items` | Gespeicherte Auswahl-Sets (optional) |
+| `effective_products` (View) | Override-gewinnt-Merge für UI & Etiketten |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Effektive Werte: `override ?? source` für Name, Preis, Kategorie, EAN; Icon kommt
+nur aus dem Override.
 
-## Deploy on Vercel
+### Skripte
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npx tsx scripts/import-legacy-data.ts           # Legacy data.json -> Supabase
+npx tsx scripts/backfill-overrides.ts --dry-run # Edits -> product_overrides
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Sync-Regeln (helloCash)
+
+- helloCash wird **ausschließlich gelesen** – nie zurückgeschrieben.
+- Lokale Overrides werden vom Sync **nie überschrieben**.
+- Unveränderte Artikel (gleicher Payload-Hash) werden übersprungen.
+- Verschwundene Artikel werden als `active = false` markiert, **nicht gelöscht**.
+- Jeder Lauf protokolliert created/updated/unchanged/skipped in `sync_runs`.
+
+Ausgelöst über `POST /api/hellocash/sync` (Auth erforderlich) bzw. die `/sync`-Seite.
+
+## Seiten
+
+| Route | Zugang | Inhalt |
+| --- | --- | --- |
+| `/login` | öffentlich | Anmeldung |
+| `/products` | Login | Produktliste (effektive Daten, „lokal geändert“-Badge) |
+| `/products/[id]` | Login | Original vs. lokale Werte, Override bearbeiten/zurücksetzen |
+| `/labels` | Login | Auswahl mit Hervorhebung + A4-Druckbogen |
+| `/settings` | Login | Etiketten-Einstellungen |
+| `/sync` | Login | Sync auslösen + Historie |
+
+Alle internen Seiten sind über `src/proxy.ts` durch Supabase-Auth geschützt.
+
+## Sicherheitsregeln
+
+- **Niemals committen:** `.env`, `.env.local`, `legacy/`, `node_modules/`, `.next/`,
+  `SUPABASE_SECRET_KEY`, `HELLOCASH_API_TOKEN`.
+- Secret/Service-Role-Key und helloCash-Token bleiben **serverseitig**.
+- Client-Code sieht nur `NEXT_PUBLIC_SUPABASE_URL` und
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
