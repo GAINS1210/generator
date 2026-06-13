@@ -59,7 +59,7 @@ export function ProductPicker({
           className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500"
         >
           <option value="">Kategorie auswählen</option>
-          <option value="all">Alle Kategorien ({products.length} Produkte)</option>
+          <option value="all">Alle Kategorien</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
