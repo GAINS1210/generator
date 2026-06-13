@@ -49,33 +49,33 @@ export default async function SyncPage() {
         <table className="w-full border-collapse text-sm">
           <thead className="bg-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
             <tr>
-              <th className="px-4 py-2 font-medium">Zeitpunkt</th>
-              <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 text-right font-medium">Neu</th>
-              <th className="px-4 py-2 text-right font-medium">Geändert</th>
-              <th className="px-4 py-2 text-right font-medium">Unverändert</th>
-              <th className="px-4 py-2 text-right font-medium">Übersprungen</th>
+              <th className="px-2 sm:px-4 py-2 font-medium">Zeitpunkt</th>
+              <th className="px-2 sm:px-4 py-2 font-medium">Status</th>
+              <th className="px-2 sm:px-4 py-2 text-right font-medium text-xs">Neu</th>
+              <th className="hidden sm:table-cell px-2 sm:px-4 py-2 text-right font-medium">Geändert</th>
+              <th className="hidden md:table-cell px-2 sm:px-4 py-2 text-right font-medium">Unverändert</th>
+              <th className="hidden lg:table-cell px-2 sm:px-4 py-2 text-right font-medium">Übersprungen</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((run) => (
               <tr key={run.id} className="border-t border-zinc-100 dark:border-zinc-800">
-                <td className="px-4 py-2 text-zinc-600 dark:text-zinc-400">
+                <td className="px-2 sm:px-4 py-2 text-zinc-600 dark:text-zinc-400 text-xs sm:text-sm">
                   {run.finished_at
                     ? new Date(run.finished_at).toLocaleString('de-AT')
                     : run.started_at
                       ? new Date(run.started_at).toLocaleString('de-AT')
                       : '—'}
                 </td>
-                <td className="px-4 py-2">
-                  <span className={run.status === 'success' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                <td className="px-2 sm:px-4 py-2">
+                  <span className={`text-xs sm:text-sm ${run.status === 'success' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                     {run.status}
                   </span>
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums">{run.created_count ?? 0}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{run.updated_count ?? 0}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{run.unchanged_count ?? 0}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{run.skipped_count ?? 0}</td>
+                <td className="px-2 sm:px-4 py-2 text-right tabular-nums text-xs sm:text-sm">{run.created_count ?? 0}</td>
+                <td className="hidden sm:table-cell px-2 sm:px-4 py-2 text-right tabular-nums">{run.updated_count ?? 0}</td>
+                <td className="hidden md:table-cell px-2 sm:px-4 py-2 text-right tabular-nums">{run.unchanged_count ?? 0}</td>
+                <td className="hidden lg:table-cell px-2 sm:px-4 py-2 text-right tabular-nums">{run.skipped_count ?? 0}</td>
               </tr>
             ))}
             {rows.length === 0 ? (

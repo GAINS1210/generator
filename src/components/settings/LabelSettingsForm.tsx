@@ -17,7 +17,7 @@ function NumberField({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-      {label}
+      <span className="text-xs">{label}</span>
       <input
         type="number"
         step={step}
@@ -40,7 +40,7 @@ function TextField({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-      {label}
+      <span className="text-xs">{label}</span>
       <input
         name={name}
         defaultValue={value}
@@ -67,20 +67,20 @@ export function LabelSettingsForm({
 
   return (
     <form action={handleAction} className="flex flex-col gap-6">
-      <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+      <fieldset className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3">
+        <legend className="col-span-full mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
           Etikett & Bogen
         </legend>
         <NumberField label="Breite (cm)" name="tag_w" value={settings.tag_w} />
         <NumberField label="Höhe (cm)" name="tag_h" value={settings.tag_h} />
         <NumberField label="Rand (mm)" name="margin" value={settings.margin} step="1" />
-        <NumberField label="Abstand horizontal (cm)" name="gap_h" value={settings.gap_h} />
-        <NumberField label="Abstand vertikal (cm)" name="gap_v" value={settings.gap_v} />
+        <NumberField label="Abstand H (cm)" name="gap_h" value={settings.gap_h} />
+        <NumberField label="Abstand V (cm)" name="gap_v" value={settings.gap_v} />
         <TextField label="Format" name="format" value={settings.format} />
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+      <fieldset className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3">
+        <legend className="col-span-full mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
           Schriftgrößen
         </legend>
         <NumberField label="Name" name="font_name" value={settings.font_name} step="1" />
@@ -91,8 +91,8 @@ export function LabelSettingsForm({
         <NumberField label="Icon-Größe" name="icon_size" value={settings.icon_size} step="1" />
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+      <fieldset className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3">
+        <legend className="col-span-full mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
           Sonstiges
         </legend>
         <TextField label="Währung" name="currency" value={settings.currency} />
@@ -100,16 +100,16 @@ export function LabelSettingsForm({
         <TextField label="Preis-Label" name="price_label" value={settings.price_label} />
       </fieldset>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-center gap-3">
         <button
           type="submit"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="w-full sm:w-auto rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          Einstellungen speichern
+          Speichern
         </button>
         {saved ? (
           <span className="text-sm text-green-600 dark:text-green-400">
-            Gespeichert.
+            Gespeichert ✓
           </span>
         ) : null}
       </div>
