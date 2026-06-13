@@ -8,7 +8,6 @@ import type { Category, EffectiveProduct, LabelSettings } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export default async function LabelsPage() {
-  const supabase = await createClient();
 
   let products: EffectiveProduct[] = [];
   let categories: Category[] = [];
@@ -17,6 +16,7 @@ export default async function LabelsPage() {
   let errorMessage: string | null = null;
 
   try {
+    const supabase = await createClient();
     [products, categories] = await Promise.all([
       fetchEffectiveProducts(supabase),
       fetchCategories(supabase),
