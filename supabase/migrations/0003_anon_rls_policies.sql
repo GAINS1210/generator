@@ -23,7 +23,9 @@ create policy "full access" on public.label_selection_items
 
 -- sync_runs: enable RLS and allow anon to read (sync inserts via service_role)
 alter table public.sync_runs enable row level security;
-create policy if not exists "anon read" on public.sync_runs
+drop policy if exists "anon read" on public.sync_runs;
+create policy "anon read" on public.sync_runs
   for select to anon using (true);
-create policy if not exists "service write" on public.sync_runs
+drop policy if exists "service write" on public.sync_runs;
+create policy "service write" on public.sync_runs
   for all to service_role using (true) with check (true);
