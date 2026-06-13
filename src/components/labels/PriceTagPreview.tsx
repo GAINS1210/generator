@@ -91,8 +91,8 @@ export function PriceTag({
               <div
                 style={{
                   display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 1,
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
                   paddingTop: Math.round(settings.font_price * 0.04),
                 }}
               >
@@ -102,7 +102,8 @@ export function PriceTag({
                     fontSize: centsSize,
                     fontWeight: 800,
                     lineHeight: 1,
-                    paddingTop: Math.round(settings.font_price * 0.2),
+                    marginTop: Math.round(settings.font_price * 0.02),
+                    transform: `translateX(-${Math.max(1, Math.round(settings.font_price * 0.03))}px)`,
                   }}
                 >
                   {symbol}
