@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { SyncPanel } from '@/components/sync/SyncPanel';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export default async function SyncPage() {
   let rows: SyncRunRow[] = [];
 
   try {
-    const supabase = await createClient();
+    const supabase = getSupabaseAdmin();
     const { data: runs } = await supabase
       .from('sync_runs')
       .select(
@@ -37,9 +37,7 @@ export default async function SyncPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Sync
-        </h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Sync</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           helloCash wird nur gelesen. Lokale Änderungen bleiben erhalten.
         </p>
@@ -63,16 +61,14 @@ export default async function SyncPage() {
             {rows.map((run) => (
               <tr key={run.id} className="border-t border-zinc-100 dark:border-zinc-800">
                 <td className="px-4 py-2 text-zinc-600 dark:text-zinc-400">
-                  {run.finished_at ?? run.started_at ?? '—'}
+                  {run.finished_at
+                    ? new Date(run.finished_at).toLocaleString('de-AT')
+                    : run.started_at
+                      ? new Date(run.started_at).toLocaleString('de-AT')
+                      : '—'}
                 </td>
                 <td className="px-4 py-2">
-                  <span
-                    className={
-                      run.status === 'success'
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-red-600 dark:text-red-400'
-                    }
-                  >
+                  <span className={run.status === 'success' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
                     {run.status}
                   </span>
                 </td>
