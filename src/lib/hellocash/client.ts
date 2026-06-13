@@ -22,11 +22,7 @@ export function createHellocashClient(): HellocashClient {
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-<<<<<<< HEAD
       throw new Error(`helloCash ${res.status} ${res.statusText} ${body}`.trim());
-=======
-      throw new Error(`helloCash request failed: ${res.status} ${res.statusText} ${body}`.trim());
->>>>>>> origin/main
     }
     return res.json();
   }
@@ -42,33 +38,12 @@ export function createHellocashClient(): HellocashClient {
     return [];
   }
 
-<<<<<<< HEAD
   function getArticleId(article: HellocashArticle): unknown {
     return article['article_id'] ?? article['articleID'] ?? article['id'] ?? null;
-=======
-  function extractTotal(data: unknown): number | null {
-    if (!data || typeof data !== 'object') return null;
-    const obj = data as Record<string, unknown>;
-    for (const key of ['total', 'totalCount', 'total_count', 'count', 'total_items']) {
-      if (typeof obj[key] === 'number' && (obj[key] as number) > 0) return obj[key] as number;
-    }
-    return null;
-  }
-
-  function getArticleId(article: HellocashArticle): unknown {
-    return (
-      article['articleID'] ??
-      article['article_id'] ??
-      article['id'] ??
-      article['itemID'] ??
-      null
-    );
->>>>>>> origin/main
   }
 
   return {
     async fetchArticles() {
-<<<<<<< HEAD
       // Page 1: no params → response contains count (total), limit (page size), offset (current page)
       const firstRaw = await get('/articles');
       const firstItems = extractList(firstRaw);
@@ -108,39 +83,6 @@ export function createHellocashClient(): HellocashClient {
         }
       }
 
-=======
-      const all: HellocashArticle[] = [];
-      const seenIds = new Set<unknown>();
-      let page = 1;
-
-      while (page <= 200) {
-        // Page 1: no params (some APIs return all items without pagination params)
-        // Page 2+: add ?page=N
-        const path = page === 1 ? '/articles' : `/articles?page=${page}`;
-        const raw = await get(path);
-        const items = extractList(raw);
-
-        if (items.length === 0) break;
-
-        // Dedup: stop if we're receiving items we've already seen (loop detection)
-        const newItems = items.filter((item) => {
-          const id = getArticleId(item) ?? JSON.stringify(item).slice(0, 100);
-          if (seenIds.has(id)) return false;
-          seenIds.add(id);
-          return true;
-        });
-
-        if (newItems.length === 0) break; // all duplicates → looped
-        all.push(...newItems);
-
-        // If response advertises a total, stop when we've reached it
-        const total = extractTotal(raw);
-        if (total !== null && all.length >= total) break;
-
-        page++;
-      }
-
->>>>>>> origin/main
       return all;
     },
   };
