@@ -31,7 +31,7 @@ export function ProductsTable({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           type="search"
           placeholder="Produkt, Marke oder EAN suchen …"
