@@ -128,7 +128,8 @@ export async function syncHellocash(
 
   result.duration_ms = Date.now() - startedAtMs;
 
-  await supabase.from('sync_runs').insert({
+  const finishedAt = new Date().toISOString();
+  const baseRow = {
     provider: PROVIDER,
     status: result.status,
     imported_count: result.imported_count,
@@ -136,15 +137,26 @@ export async function syncHellocash(
     updated_count: result.updated_count,
     unchanged_count: result.unchanged_count,
     skipped_count: result.skipped_count,
+    error_message: result.error_message ?? null,
+    started_at: startedAt,
+    finished_at: finishedAt,
+  };
+
+  // Try to log the full diagnostics (migration 0004). If those columns don't
+  // exist yet (deployed before the migration was applied), fall back to the
+  // base columns so the sync itself still succeeds.
+  const { error: insertError } = await supabase.from('sync_runs').insert({
+    ...baseRow,
     fetched_count: result.fetched_count,
     total_available: result.total_available,
     pages_fetched: result.pages_fetched,
     missing_count: result.missing_count,
     duration_ms: result.duration_ms,
-    error_message: result.error_message ?? null,
-    started_at: startedAt,
-    finished_at: new Date().toISOString(),
   });
+
+  if (insertError) {
+    await supabase.from('sync_runs').insert(baseRow);
+  }
 
   return result;
 }
