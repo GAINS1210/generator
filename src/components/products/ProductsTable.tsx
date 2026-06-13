@@ -108,7 +108,7 @@ export function ProductsTable({
 
     if (isEditing && field === 'category_id') {
       return (
-        <td className={`px-4 py-2.5 ${className}`} onClick={(e) => e.stopPropagation()}>
+        <td className={`px-2 py-2 sm:px-4 sm:py-2.5 ${className}`} onClick={(e) => e.stopPropagation()}>
           <select
             autoFocus
             value={draft}
@@ -133,7 +133,7 @@ export function ProductsTable({
 
     if (isEditing) {
       return (
-        <td className={`px-4 py-2.5 ${className}`} onClick={(e) => e.stopPropagation()}>
+        <td className={`px-2 py-2 sm:px-4 sm:py-2.5 ${className}`} onClick={(e) => e.stopPropagation()}>
           <input
             autoFocus
             value={draft}
@@ -164,7 +164,7 @@ export function ProductsTable({
     }
 
     return (
-      <td className={`px-4 py-2.5 ${className}`}>
+      <td className={`px-2 py-2 sm:px-4 sm:py-2.5 ${className}`}>
         <button
           type="button"
           onClick={(e) => {
@@ -226,16 +226,16 @@ export function ProductsTable({
       ) : null}
 
       <div className="max-h-[70vh] overflow-y-auto overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full border-collapse text-sm">
+        <table className="min-w-[560px] border-collapse text-xs sm:w-full sm:text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50 text-left text-[11px] uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">Produkt</th>
-              <th className="px-4 py-2.5 font-medium">Marke</th>
-              <th className="px-4 py-2.5 font-medium">Kategorie</th>
-              <th className="px-4 py-2.5 font-medium">EAN</th>
-              <th className="px-4 py-2.5 text-right font-medium">Preis</th>
-              <th className="px-4 py-2.5 font-medium">Quelle</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="w-[230px] px-2 py-2 font-medium sm:px-4 sm:py-2.5">Produkt</th>
+              <th className="w-[110px] px-2 py-2 font-medium sm:px-4 sm:py-2.5">Marke</th>
+              <th className="w-[110px] px-2 py-2 font-medium sm:px-4 sm:py-2.5">Kategorie</th>
+              <th className="hidden px-4 py-2.5 font-medium sm:table-cell">EAN</th>
+              <th className="w-[90px] px-2 py-2 text-right font-medium sm:px-4 sm:py-2.5">Preis</th>
+              <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Quelle</th>
+              <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -250,19 +250,20 @@ export function ProductsTable({
                 {renderEditableCell(
                   p,
                   'name',
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     {p.icon ? <span>{p.icon}</span> : null}
-                    <span className="font-medium text-zinc-900">{p.name ?? '—'}</span>
+                    <span className="truncate font-medium text-zinc-900">{p.name ?? '—'}</span>
                     {p.has_override ? (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                      <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700 sm:inline">
                         geändert
                       </span>
                     ) : null}
                   </div>,
+                  'max-w-[230px]',
                 )}
-                {renderEditableCell(p, 'manufacturer', p.manufacturer || '—', 'text-zinc-700')}
-                {renderEditableCell(p, 'category_id', p.category_name ?? '—', 'text-zinc-600')}
-                {renderEditableCell(p, 'ean', p.ean ?? '—', 'font-mono text-xs text-zinc-500')}
+                {renderEditableCell(p, 'manufacturer', <span className="block truncate">{p.manufacturer || '—'}</span>, 'max-w-[110px] text-zinc-700')}
+                {renderEditableCell(p, 'category_id', <span className="block truncate">{p.category_name ?? '—'}</span>, 'max-w-[110px] text-zinc-600')}
+                {renderEditableCell(p, 'ean', p.ean ?? '—', 'hidden font-mono text-xs text-zinc-500 sm:table-cell')}
                 {renderEditableCell(
                   p,
                   'price',
@@ -270,14 +271,14 @@ export function ProductsTable({
                   'whitespace-nowrap tabular-nums font-medium text-zinc-900',
                   'right',
                 )}
-                <td className="px-4 py-2.5">
+                <td className="hidden px-4 py-2.5 sm:table-cell">
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     p.source === 'manual' ? 'bg-blue-100 text-blue-700' : 'bg-zinc-100 text-zinc-600'
                   }`}>
                     {p.source === 'manual' ? 'manuell' : 'helloCash'}
                   </span>
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="hidden px-4 py-2.5 sm:table-cell">
                   {p.active ? (
                     <span className="text-emerald-600">aktiv</span>
                   ) : (

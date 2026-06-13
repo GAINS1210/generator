@@ -29,7 +29,7 @@ export default async function ProductsPage() {
       <div>
         <h1 className="text-2xl font-bold text-zinc-900">Produkte</h1>
         <p className="text-sm text-zinc-500">
-          {products.length} Produkte · Namen, Marke, Preis &amp; mehr direkt bearbeiten oder eigene Produkte anlegen.
+          {products.length.toLocaleString('de-AT')} Produkte. Namen, Marke, Preis &amp; mehr direkt bearbeiten oder eigene Produkte anlegen.
         </p>
       </div>
       <ProductsTable products={products} categories={categories} />
