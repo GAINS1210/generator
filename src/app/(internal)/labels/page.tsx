@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { fetchCategories, fetchEffectiveProducts } from '@/lib/products/queries';
 import { DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
 import { LabelsWorkbench } from '@/components/labels/LabelsWorkbench';
@@ -8,7 +8,6 @@ import type { Category, EffectiveProduct, LabelSettings } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export default async function LabelsPage() {
-
   let products: EffectiveProduct[] = [];
   let categories: Category[] = [];
   let settings: LabelSettings = DEFAULT_LABEL_SETTINGS;
@@ -16,7 +15,7 @@ export default async function LabelsPage() {
   let errorMessage: string | null = null;
 
   try {
-    const supabase = await createClient();
+    const supabase = getSupabaseAdmin();
     [products, categories] = await Promise.all([
       fetchEffectiveProducts(supabase),
       fetchCategories(supabase),
@@ -42,15 +41,9 @@ export default async function LabelsPage() {
 
   if (errorMessage) {
     return (
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-6 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-        <h1 className="mb-2 text-base font-semibold">
-          Daten konnten nicht geladen werden
-        </h1>
-        <p>
-          Vermutlich sind die Migrationen aus <code>supabase/migrations/</code>{' '}
-          noch nicht eingespielt.
-        </p>
-        <p className="mt-2 font-mono text-xs opacity-80">{errorMessage}</p>
+      <div className="rounded-lg border border-amber-300 bg-amber-50 p-6 text-sm text-amber-800">
+        <h1 className="mb-2 text-base font-semibold">Daten konnten nicht geladen werden</h1>
+        <p className="font-mono text-xs opacity-80">{errorMessage}</p>
       </div>
     );
   }
@@ -58,19 +51,10 @@ export default async function LabelsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="no-print">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Preisschilder
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Produkte auswählen und als A4-Bogen drucken.
-        </p>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Preisschilder</h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Produkte auswählen und als A4-Bogen drucken.</p>
       </div>
-      <LabelsWorkbench
-        products={products}
-        categories={categories}
-        settings={settings}
-        savedSets={savedSets}
-      />
+      <LabelsWorkbench products={products} categories={categories} settings={settings} savedSets={savedSets} />
     </div>
   );
 }
