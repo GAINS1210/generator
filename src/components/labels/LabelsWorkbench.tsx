@@ -102,9 +102,9 @@ export function LabelsWorkbench({
         onLoad={loadSelection}
       />
 
-      {/* Two-column layout: picker left, live preview right */}
-      <div className="flex gap-6">
-        {/* Left: product picker */}
+      {/* Responsive layout: stacked on mobile, 2-column on desktop */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:gap-6">
+        {/* Left: product picker - full width on mobile, flex-1 on desktop */}
         <div className="min-w-0 flex-1">
           <ProductPicker
             products={products}
@@ -119,8 +119,8 @@ export function LabelsWorkbench({
           />
         </div>
 
-        {/* Right: live preview sidebar */}
-        <div className="w-72 flex-shrink-0">
+        {/* Right: live preview sidebar - full width on mobile, fixed width on desktop */}
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
           <div className="sticky top-6 flex flex-col gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
             <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
               Live Vorschau
