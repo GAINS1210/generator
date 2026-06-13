@@ -267,7 +267,7 @@ export function ProductsTable({
                   p,
                   'price',
                   formatPrice(p.price_cents, p.currency === 'EUR' ? '€' : p.currency ?? '€'),
-                  'tabular-nums font-medium text-zinc-900',
+                  'whitespace-nowrap tabular-nums font-medium text-zinc-900',
                   'right',
                 )}
                 <td className="px-4 py-2.5">

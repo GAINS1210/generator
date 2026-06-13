@@ -145,7 +145,7 @@ export function ProductPicker({
                     <td className="px-3 py-1.5 text-xs text-zinc-600">{p.manufacturer || '—'}</td>
                     <td className="px-3 py-1.5 tabular-nums text-zinc-700">{p.quantity || '—'}</td>
                     <td className="px-3 py-1.5 text-zinc-700">{p.unit || '—'}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums font-medium text-zinc-900">
+                    <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums font-medium text-zinc-900">
                       {formatPrice(p.price_cents, p.currency === 'EUR' ? '€' : (p.currency ?? '€'))}
                     </td>
                     <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()}>

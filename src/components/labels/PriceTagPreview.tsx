@@ -84,20 +84,29 @@ export function PriceTag({
         {/* Price – pushed to bottom-right */}
         <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
           {product?.price_cents !== null && product?.price_cents !== undefined ? (
-            <div style={{ display: 'flex', alignItems: 'flex-start', lineHeight: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', lineHeight: 1, whiteSpace: 'nowrap' }}>
               <span style={{ fontSize: settings.font_price, fontWeight: 900, lineHeight: 1 }}>
                 {main}
               </span>
               <div
                 style={{
                   display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-end',
+                  alignItems: 'flex-start',
+                  gap: 1,
                   paddingTop: Math.round(settings.font_price * 0.04),
                 }}
               >
                 <span style={{ fontSize: centsSize, fontWeight: 800, lineHeight: 1 }}>{centsStr}</span>
-                <span style={{ fontSize: centsSize, fontWeight: 800, lineHeight: 1 }}>{symbol}</span>
+                <span
+                  style={{
+                    fontSize: centsSize,
+                    fontWeight: 800,
+                    lineHeight: 1,
+                    paddingTop: Math.round(settings.font_price * 0.2),
+                  }}
+                >
+                  {symbol}
+                </span>
               </div>
             </div>
           ) : (
