@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 
 import type { Category, EffectiveProduct } from '@/types';
 import { formatPrice } from '@/lib/labels/format';
@@ -80,9 +81,12 @@ export function ProductsTable({
                   <div className="flex items-center gap-2">
                     {p.icon ? <span>{p.icon}</span> : null}
                     <div>
-                      <div className="font-medium text-zinc-900 dark:text-zinc-50">
+                      <Link
+                        href={`/products/${p.id}`}
+                        className="font-medium text-zinc-900 hover:underline dark:text-zinc-50"
+                      >
                         {p.name ?? '—'}
-                      </div>
+                      </Link>
                       {p.manufacturer ? (
                         <div className="text-xs text-zinc-500 dark:text-zinc-400">
                           {p.manufacturer}
