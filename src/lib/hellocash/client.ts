@@ -4,8 +4,17 @@ export interface HellocashArticle {
   [key: string]: unknown;
 }
 
+/** Result of a full paginated fetch, including diagnostics for the Sync tool. */
+export interface FetchArticlesResult {
+  articles: HellocashArticle[];
+  /** The `count` helloCash reports for the whole catalogue (its own total). */
+  totalAvailable: number | null;
+  /** How many pages we actually requested. */
+  pagesFetched: number;
+}
+
 export interface HellocashClient {
-  fetchArticles(): Promise<HellocashArticle[]>;
+  fetchArticles(): Promise<FetchArticlesResult>;
 }
 
 export function createHellocashClient(): HellocashClient {
@@ -43,15 +52,20 @@ export function createHellocashClient(): HellocashClient {
   }
 
   return {
-    async fetchArticles() {
+    async fetchArticles(): Promise<FetchArticlesResult> {
       // Page 1: no params → response contains count (total), limit (page size), offset (current page)
       const firstRaw = await get('/articles');
       const firstItems = extractList(firstRaw);
-      if (firstItems.length === 0) return [];
 
       const rawObj = firstRaw as Record<string, unknown>;
       // count is returned as a string "2031"
-      const totalCount = parseInt(String(rawObj['count'] ?? '0'), 10);
+      const parsedCount = parseInt(String(rawObj['count'] ?? ''), 10);
+      const totalAvailable = Number.isFinite(parsedCount) ? parsedCount : null;
+
+      if (firstItems.length === 0) {
+        return { articles: [], totalAvailable, pagesFetched: 1 };
+      }
+
       const pageSize =
         typeof rawObj['limit'] === 'number'
           ? (rawObj['limit'] as number)
@@ -59,6 +73,7 @@ export function createHellocashClient(): HellocashClient {
 
       const all: HellocashArticle[] = [];
       const seenIds = new Set<unknown>();
+      let pagesFetched = 1;
 
       for (const item of firstItems) {
         const id = getArticleId(item);
@@ -67,10 +82,12 @@ export function createHellocashClient(): HellocashClient {
 
       // offset in helloCash response is a 1-based page number, not item offset.
       // To get page 2: ?limit=250&offset=2, page 3: ?limit=250&offset=3, …
-      if (totalCount > pageSize && pageSize > 0) {
-        const totalPages = Math.ceil(totalCount / pageSize);
+      const total = totalAvailable ?? 0;
+      if (total > pageSize && pageSize > 0) {
+        const totalPages = Math.ceil(total / pageSize);
         for (let page = 2; page <= totalPages && page <= 200; page++) {
           const raw = await get(`/articles?limit=${pageSize}&offset=${page}`);
+          pagesFetched += 1;
           const items = extractList(raw);
           if (items.length === 0) break;
 
@@ -83,7 +100,7 @@ export function createHellocashClient(): HellocashClient {
         }
       }
 
-      return all;
+      return { articles: all, totalAvailable, pagesFetched };
     },
   };
 }

@@ -116,7 +116,7 @@ export interface LabelSettings {
   accent: string;
 }
 
-/** Outcome counters produced by a single sync run. */
+/** Outcome counters and diagnostics produced by a single sync run. */
 export interface SyncResult {
   provider: ProductSource;
   status: 'success' | 'error';
@@ -125,5 +125,35 @@ export interface SyncResult {
   unchanged_count: number;
   skipped_count: number;
   imported_count: number;
+  /** Articles actually pulled from helloCash across all pages. */
+  fetched_count: number;
+  /** helloCash's own reported catalogue total (its `count`), if known. */
+  total_available: number | null;
+  /** Number of API pages requested. */
+  pages_fetched: number;
+  /** Products flagged active = false this run (gone from helloCash). */
+  missing_count: number;
+  /** Wall-clock duration in milliseconds. */
+  duration_ms: number;
   error_message?: string | null;
+}
+
+/** A persisted sync run as read back from `sync_runs` for the history table. */
+export interface SyncRun {
+  id: string;
+  provider: string;
+  status: string;
+  created_count: number | null;
+  updated_count: number | null;
+  unchanged_count: number | null;
+  skipped_count: number | null;
+  imported_count: number | null;
+  fetched_count: number | null;
+  total_available: number | null;
+  pages_fetched: number | null;
+  missing_count: number | null;
+  duration_ms: number | null;
+  error_message: string | null;
+  started_at: string | null;
+  finished_at: string | null;
 }

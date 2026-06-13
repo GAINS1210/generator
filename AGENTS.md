@@ -202,6 +202,19 @@ All DB writes use `getSupabaseAdmin()`.
 
 Sync is triggered from the `/sync` page (button click) or via direct POST.
 
+### Sync Diagnostics (migration 0004)
+
+`fetchArticles()` returns `{ articles, totalAvailable, pagesFetched }`. `syncHellocash`
+records these plus `missing_count` and `duration_ms` into `sync_runs`. The `/sync` page shows:
+- **Bestand**: live product inventory (total / active / inactive / hellocash / manual / overrides)
+- **Abruf**: helloCash total vs. fetched, pages, duration — with a reconciliation banner that
+  flags when `fetched_count < total_available` (the root cause of "only 1298 products")
+- **Verarbeitet**: created / updated / unchanged (cache) / skipped / missing
+- **Verlauf**: last 20 runs with all of the above; "Verlauf leeren" clears `sync_runs` only
+
+Rate limit: helloCash allows ~60 req/min. A full catalogue (~2031 articles @ 250/page) is
+only ~9 requests, so rate limiting is not a bottleneck for a normal sync.
+
 ---
 
 ## App Routes

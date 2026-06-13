@@ -12,7 +12,8 @@ const PROVIDER = 'hellocash' as const;
 export async function syncHellocash(
   supabase: SupabaseClient,
 ): Promise<SyncResult> {
-  const startedAt = new Date().toISOString();
+  const startedAtMs = Date.now();
+  const startedAt = new Date(startedAtMs).toISOString();
   const result: SyncResult = {
     provider: PROVIDER,
     status: 'success',
@@ -21,15 +22,26 @@ export async function syncHellocash(
     unchanged_count: 0,
     skipped_count: 0,
     imported_count: 0,
+    fetched_count: 0,
+    total_available: null,
+    pages_fetched: 0,
+    missing_count: 0,
+    duration_ms: 0,
   };
 
   try {
     const client = createHellocashClient();
-    const articles = await client.fetchArticles();
+    const { articles, totalAvailable, pagesFetched } = await client.fetchArticles();
+    result.fetched_count = articles.length;
+    result.total_available = totalAvailable;
+    result.pages_fetched = pagesFetched;
 
     const normalized = articles
       .map(mapArticle)
       .filter((a): a is NormalizedArticle => a !== null);
+
+    // Articles that arrived but lacked a usable id were dropped by mapArticle.
+    result.skipped_count = articles.length - normalized.length;
 
     const categoryIdByName = await ensureCategories(supabase, normalized);
 
@@ -104,7 +116,7 @@ export async function syncHellocash(
       }
     }
 
-    await flagMissing(supabase, seenExternalIds, now);
+    result.missing_count = await flagMissing(supabase, seenExternalIds, now);
 
     result.imported_count =
       result.created_count + result.updated_count + result.unchanged_count;
@@ -114,6 +126,8 @@ export async function syncHellocash(
       error instanceof Error ? error.message : 'Unknown sync error';
   }
 
+  result.duration_ms = Date.now() - startedAtMs;
+
   await supabase.from('sync_runs').insert({
     provider: PROVIDER,
     status: result.status,
@@ -122,6 +136,11 @@ export async function syncHellocash(
     updated_count: result.updated_count,
     unchanged_count: result.unchanged_count,
     skipped_count: result.skipped_count,
+    fetched_count: result.fetched_count,
+    total_available: result.total_available,
+    pages_fetched: result.pages_fetched,
+    missing_count: result.missing_count,
+    duration_ms: result.duration_ms,
     error_message: result.error_message ?? null,
     started_at: startedAt,
     finished_at: new Date().toISOString(),
@@ -200,7 +219,7 @@ async function flagMissing(
   supabase: SupabaseClient,
   seenExternalIds: string[],
   now: string,
-): Promise<void> {
+): Promise<number> {
   const { data: existing } = await supabase
     .from('products')
     .select('id, source_id, active')
@@ -220,4 +239,6 @@ async function flagMissing(
         .in('id', missingIds.slice(i, i + CHUNK));
     }
   }
+
+  return missingIds.length;
 }

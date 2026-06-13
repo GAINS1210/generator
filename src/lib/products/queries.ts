@@ -33,6 +33,42 @@ export async function fetchEffectiveProducts(
   return all;
 }
 
+/** Live inventory counts for the Sync dashboard. */
+export interface ProductInventory {
+  total: number;
+  active: number;
+  inactive: number;
+  fromHellocash: number;
+  manual: number;
+  withOverride: number;
+}
+
+export async function fetchProductInventory(
+  supabase: SupabaseClient,
+): Promise<ProductInventory> {
+  const base = () => supabase.from('products').select('*', { count: 'exact', head: true });
+
+  const [total, active, fromHellocash, manual, overrides] = await Promise.all([
+    base(),
+    base().eq('active', true),
+    base().eq('source', 'hellocash'),
+    base().eq('source', 'manual'),
+    supabase.from('product_overrides').select('*', { count: 'exact', head: true }),
+  ]);
+
+  const totalN = total.count ?? 0;
+  const activeN = active.count ?? 0;
+
+  return {
+    total: totalN,
+    active: activeN,
+    inactive: totalN - activeN,
+    fromHellocash: fromHellocash.count ?? 0,
+    manual: manual.count ?? 0,
+    withOverride: overrides.count ?? 0,
+  };
+}
+
 export async function fetchCategories(supabase: SupabaseClient): Promise<Category[]> {
   const { data, error } = await supabase
     .from('categories')
