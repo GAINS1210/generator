@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { fetchCategories, fetchEffectiveProducts } from '@/lib/products/queries';
 import { DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
 import { LabelsWorkbench } from '@/components/labels/LabelsWorkbench';
+import type { SavedSet } from '@/components/labels/SavedSelections';
 import type { Category, EffectiveProduct, LabelSettings } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,7 @@ export default async function LabelsPage() {
   let products: EffectiveProduct[] = [];
   let categories: Category[] = [];
   let settings: LabelSettings = DEFAULT_LABEL_SETTINGS;
+  let savedSets: SavedSet[] = [];
   let errorMessage: string | null = null;
 
   try {
@@ -27,6 +29,13 @@ export default async function LabelsPage() {
       .maybeSingle();
 
     settings = { ...DEFAULT_LABEL_SETTINGS, ...(settingsRow ?? {}) };
+
+    const { data: sets } = await supabase
+      .from('label_selection_sets')
+      .select('id, name')
+      .order('created_at', { ascending: false });
+
+    savedSets = (sets ?? []) as SavedSet[];
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : 'Unbekannter Fehler';
   }
@@ -60,6 +69,7 @@ export default async function LabelsPage() {
         products={products}
         categories={categories}
         settings={settings}
+        savedSets={savedSets}
       />
     </div>
   );

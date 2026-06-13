@@ -6,6 +6,7 @@ import type { Category, EffectiveProduct, LabelSettings } from '@/types';
 import { ProductPicker } from '@/components/labels/ProductPicker';
 import { SelectedProductsBar } from '@/components/labels/SelectedProductsBar';
 import { PriceTagSheet } from '@/components/labels/PriceTagPreview';
+import { SavedSelections, type SavedSet } from '@/components/labels/SavedSelections';
 import { printLabels } from '@/lib/labels/print';
 
 /**
@@ -17,10 +18,12 @@ export function LabelsWorkbench({
   products,
   categories,
   settings,
+  savedSets,
 }: {
   products: EffectiveProduct[];
   categories: Category[];
   settings: LabelSettings;
+  savedSets: SavedSet[];
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [onlySelected, setOnlySelected] = useState(false);
@@ -42,6 +45,15 @@ export function LabelsWorkbench({
     setSelected(new Set());
     setOnlySelected(false);
   }, []);
+
+  const loadSelection = useCallback(
+    (ids: string[]) => {
+      // Keep only ids that still exist among the loaded products.
+      const valid = new Set(products.map((p) => p.id));
+      setSelected(new Set(ids.filter((id) => valid.has(id))));
+    },
+    [products],
+  );
 
   const selectedProducts = useMemo(
     () => products.filter((p) => selected.has(p.id)),
@@ -75,6 +87,11 @@ export function LabelsWorkbench({
 
   return (
     <div className="flex flex-col gap-4">
+      <SavedSelections
+        savedSets={savedSets}
+        selectedIds={Array.from(selected)}
+        onLoad={loadSelection}
+      />
       <ProductPicker
         products={products}
         categories={categories}
