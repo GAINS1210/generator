@@ -167,6 +167,7 @@ export function createHellocashClient(): HellocashClient {
 
     async fetchCategories(): Promise<HellocashCategory[]> {
       const paths = [
+        '/articles/categories',
         '/articlegroups',
         '/articleGroups',
         '/article-groups',

@@ -29,16 +29,16 @@ export function ProductPicker({
   onlySelected: boolean;
 }) {
   const [search, setSearch] = useState('');
-  const [categoryId, setCategoryId] = useState('all');
+  const [categoryId, setCategoryId] = useState('');
 
-  const hasFilter = search.trim() !== '' || categoryId !== 'all' || onlySelected;
+  const hasFilter = search.trim() !== '' || categoryId !== '' || onlySelected;
 
   const filtered = useMemo(() => {
     if (!hasFilter) return [];
     const term = search.trim().toLowerCase();
     return products.filter((p) => {
       if (onlySelected && !selected.has(p.id)) return false;
-      if (categoryId !== 'all' && p.category_id !== categoryId) return false;
+      if (categoryId !== 'all' && categoryId !== '' && p.category_id !== categoryId) return false;
       if (!term) return true;
       return [p.name, p.manufacturer, p.ean]
         .filter(Boolean)
@@ -58,6 +58,7 @@ export function ProductPicker({
           onChange={(e) => setCategoryId(e.target.value)}
           className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500"
         >
+          <option value="">Kategorie auswählen</option>
           <option value="all">Alle Kategorien ({products.length} Produkte)</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>

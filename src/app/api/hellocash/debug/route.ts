@@ -48,6 +48,7 @@ export async function GET() {
     // Probe category endpoints
     const categoryProbe: Record<string, unknown> = {};
     for (const path of [
+      '/articles/categories',
       '/articlegroups',
       '/articleGroups',
       '/article-groups',
