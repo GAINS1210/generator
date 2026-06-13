@@ -1,15 +1,6 @@
 import 'server-only';
 
-/**
- * Minimal helloCash API client. READ-ONLY by design: this tool must never
- * write product changes back to helloCash, so only GET helpers exist here.
- *
- * The token comes from HELLOCASH_API_TOKEN and never leaves the server.
- */
-
 export interface HellocashArticle {
-  // helloCash field names are kept loose because the exact payload varies by
-  // account; mapArticle() normalises whatever shape arrives.
   [key: string]: unknown;
 }
 
@@ -20,45 +11,79 @@ export interface HellocashClient {
 export function createHellocashClient(): HellocashClient {
   const token = process.env.HELLOCASH_API_TOKEN;
   const baseUrl =
-    process.env.HELLOCASH_API_BASE_URL ??
-    'https://api.hellocash.business/api/v1';
+    process.env.HELLOCASH_API_BASE_URL ?? 'https://api.hellocash.business/api/v1';
 
-  if (!token) {
-    throw new Error('Missing HELLOCASH_API_TOKEN');
-  }
+  if (!token) throw new Error('Missing HELLOCASH_API_TOKEN');
 
   async function get(path: string): Promise<unknown> {
     const res = await fetch(`${baseUrl}${path}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-      // Always hit the live API; never serve a stale cached response.
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       cache: 'no-store',
     });
-
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(
-        `helloCash request failed: ${res.status} ${res.statusText} ${body}`.trim(),
-      );
+      throw new Error(`helloCash ${res.status} ${res.statusText} ${body}`.trim());
     }
-
     return res.json();
+  }
+
+  function extractList(data: unknown): HellocashArticle[] {
+    if (Array.isArray(data)) return data as HellocashArticle[];
+    if (data && typeof data === 'object') {
+      const obj = data as Record<string, unknown>;
+      for (const key of ['articles', 'items', 'data', 'results']) {
+        if (Array.isArray(obj[key])) return obj[key] as HellocashArticle[];
+      }
+    }
+    return [];
+  }
+
+  function getArticleId(article: HellocashArticle): unknown {
+    return article['article_id'] ?? article['articleID'] ?? article['id'] ?? null;
   }
 
   return {
     async fetchArticles() {
-      const data = await get('/articles');
-      // helloCash may wrap the list under `articles` or return a bare array.
-      if (Array.isArray(data)) {
-        return data as HellocashArticle[];
+      // Page 1: no params → response contains count (total), limit (page size), offset (current page)
+      const firstRaw = await get('/articles');
+      const firstItems = extractList(firstRaw);
+      if (firstItems.length === 0) return [];
+
+      const rawObj = firstRaw as Record<string, unknown>;
+      // count is returned as a string "2031"
+      const totalCount = parseInt(String(rawObj['count'] ?? '0'), 10);
+      const pageSize =
+        typeof rawObj['limit'] === 'number'
+          ? (rawObj['limit'] as number)
+          : firstItems.length;
+
+      const all: HellocashArticle[] = [];
+      const seenIds = new Set<unknown>();
+
+      for (const item of firstItems) {
+        const id = getArticleId(item);
+        if (!seenIds.has(id)) { seenIds.add(id); all.push(item); }
       }
-      if (data && typeof data === 'object' && 'articles' in data) {
-        const list = (data as { articles?: unknown }).articles;
-        return Array.isArray(list) ? (list as HellocashArticle[]) : [];
+
+      // offset in helloCash response is a 1-based page number, not item offset.
+      // To get page 2: ?limit=250&offset=2, page 3: ?limit=250&offset=3, …
+      if (totalCount > pageSize && pageSize > 0) {
+        const totalPages = Math.ceil(totalCount / pageSize);
+        for (let page = 2; page <= totalPages && page <= 200; page++) {
+          const raw = await get(`/articles?limit=${pageSize}&offset=${page}`);
+          const items = extractList(raw);
+          if (items.length === 0) break;
+
+          let added = 0;
+          for (const item of items) {
+            const id = getArticleId(item);
+            if (!seenIds.has(id)) { seenIds.add(id); all.push(item); added++; }
+          }
+          if (added === 0) break; // dedup loop detection
+        }
       }
-      return [];
+
+      return all;
     },
   };
 }
