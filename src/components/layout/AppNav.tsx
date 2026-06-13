@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 const NAV_ITEMS = [
   { href: '/', label: 'Generator' },
   { href: '/products', label: 'Produkte' },
+  { href: '/labels', label: 'Preisschilder' },
   { href: '/sync', label: 'Sync' },
   { href: '/settings', label: 'Einstellungen' },
 ];
@@ -16,7 +17,7 @@ export function AppNav({ userEmail }: { userEmail?: string | null }) {
   const [open, setOpen] = useState(false);
 
   function isActive(href: string) {
-    if (href === '/') return pathname === '/' || pathname === '/labels';
+    if (href === '/') return pathname === '/';
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 

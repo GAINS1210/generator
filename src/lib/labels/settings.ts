@@ -1,4 +1,8 @@
+import { unstable_cache } from 'next/cache';
+
 import type { LabelSettings } from '@/types';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { PRODUCTS_TAG } from '@/lib/products/queries';
 
 /**
  * Default label layout, mirroring the values the legacy app shipped with
@@ -26,3 +30,18 @@ export const DEFAULT_LABEL_SETTINGS: LabelSettings = {
   icon_size: 13,
   accent: 'dark',
 };
+
+/** Reads the single global label settings row, falling back to defaults. */
+export const getCachedSettings = unstable_cache(
+  async (): Promise<LabelSettings> => {
+    const supabase = getSupabaseAdmin();
+    const { data } = await supabase
+      .from('label_settings')
+      .select('*')
+      .is('user_id', null)
+      .maybeSingle();
+    return { ...DEFAULT_LABEL_SETTINGS, ...(data ?? {}) };
+  },
+  ['label-settings'],
+  { tags: [PRODUCTS_TAG, 'settings'], revalidate: 300 },
+);

@@ -1,5 +1,10 @@
+import { unstable_cache } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Category, EffectiveProduct } from '@/types';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
+
+/** Cache tag for everything derived from products/overrides/categories. */
+export const PRODUCTS_TAG = 'products';
 
 export async function fetchEffectiveProducts(
   supabase: SupabaseClient,
@@ -78,3 +83,20 @@ export async function fetchCategories(supabase: SupabaseClient): Promise<Categor
   if (error) throw new Error(`Failed to load categories: ${error.message}`);
   return (data ?? []) as Category[];
 }
+
+/**
+ * Cached readers used by the navigated pages (/, /labels, /products). The full
+ * ~2000-row product fetch is expensive; caching it (busted by `PRODUCTS_TAG`
+ * on every sync/edit) is what stops each menu click from re-querying the DB.
+ */
+export const getCachedProducts = unstable_cache(
+  async (): Promise<EffectiveProduct[]> => fetchEffectiveProducts(getSupabaseAdmin()),
+  ['effective-products'],
+  { tags: [PRODUCTS_TAG], revalidate: 300 },
+);
+
+export const getCachedCategories = unstable_cache(
+  async (): Promise<Category[]> => fetchCategories(getSupabaseAdmin()),
+  ['categories'],
+  { tags: [PRODUCTS_TAG], revalidate: 300 },
+);

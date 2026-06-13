@@ -221,45 +221,58 @@ only ~9 requests, so rate limiting is not a bottleneck for a normal sync.
 
 | Route | Description |
 |---|---|
-| `/` | **Main page** — full generator with product picker + live preview |
-| `/products` | Product list with category filter, "locally changed" badges |
-| `/products/[id]` | Product detail: source vs override, edit/reset override |
-| `/labels` | Same as `/` (generator) |
-| `/settings` | Label layout settings |
-| `/sync` | Trigger sync + show sync history |
+| `/` | **Main page (index)** — full generator: product picker + live preview + inline edit |
+| `/products` | Product list; click a row to edit inline; "Neues Produkt" to create manual products |
+| `/labels` | Same generator as `/`, kept as its own nav item |
+| `/settings` | Label layout settings with live preview (format fixed A4) |
+| `/sync` | Sync tool: inventory, diagnostics, history |
 
 Root `/` is the generator (not a redirect). `src/app/page.tsx` renders `LabelsWorkbench` directly.
+There is **no** `/products/[id]` detail page anymore — all editing is inline via a modal.
+
+---
+
+## UI / UX Conventions (rebuilt June 2026)
+
+- **Light-first**: `globals.css` defines `@custom-variant dark (&:where(.dark, .dark *))` so
+  Tailwind `dark:` utilities only apply under a `.dark` class (never added). This stops the app
+  from turning dark on phones whose OS is in dark mode. Accent colour is **blue-600**.
+- **Inline editing**: `ProductEditDialog` (modal) edits any product. It always writes to
+  `product_overrides` (override-wins), so edits survive the next sync. Used by both the products
+  table and the generator picker (pencil icon / "Dieses Produkt bearbeiten").
+- **Manual products**: `createManualProduct` inserts a row into `products` with `source='manual'`
+  and a random `source_id`. They appear via `effective_products` like any product, are editable,
+  and `deleteManualProduct` removes them (refuses to delete `source='hellocash'` rows).
+- **Marke (brand)** = `manufacturer`, shown as its own editable column in both tables.
+- **Selection persistence**: `SelectionContext` (mounted in root `app/layout.tsx`) holds the
+  selected product ids; it survives navigation and is mirrored to `localStorage`. The old
+  "Auswahl speichern für Aktionszeitraum" feature and `label_selection_*` UI were removed.
+
+## Performance / Caching
+
+Navigating used to refetch all ~2000 products server-side on every click. Now:
+- `getCachedProducts` / `getCachedCategories` (`queries.ts`) and `getCachedSettings`
+  (`settings.ts`) wrap the heavy reads in `unstable_cache` tagged `PRODUCTS_TAG` / `settings`
+  (`revalidate: 300`).
+- **Next 16 cache invalidation**: server actions use `updateTag(tag)` (read-your-own-writes,
+  single arg, Server-Action-only). Route handlers (the sync route) use
+  `revalidateTag(tag, 'max')` — the **two-arg** form; single-arg `revalidateTag` is deprecated
+  and fails the TS build.
 
 ---
 
 ## Key Components
 
-### `src/components/labels/LabelsWorkbench.tsx`
-Two-column layout:
-- Left: `ProductPicker` (category filter + product table with checkboxes)
-- Right: sticky sidebar with `PriceTagPreview` scaled by zoom slider
-- State: `activeId` (product shown in preview), `selectedIds` Set, `zoom`
-
-### `src/components/labels/ProductPicker.tsx`
-- 8-column table, Alle/Keine (all/none) buttons
-- `onActivate(id)` → updates preview
-- `onSelectAll(ids)` / `onSelectNone()` callbacks
-- Category filter dropdown at top
-
-### `src/components/labels/PriceTagPreview.tsx`
-Matches the old PHP app's exact label design:
-- Black header bar: manufacturer name in uppercase
-- Bold product name (up to 2 lines)
-- Quantity text below name
-- Price block right-aligned: large euros + superscript cents stacked with € symbol
-- Horizontal separator line
-- Right-aligned footer: "Price per: [unit]"
-- Default label size: 5.03 × 3.75 cm
-
-### `src/components/layout/AppNav.tsx`
-- Brand "MuscleZone" links to "/"
-- Nav: Generator, Produkte, Sync, Einstellungen
-- No logout button (auth disabled)
+- `src/components/labels/LabelsWorkbench.tsx` — generator; selection via `useSelection()`,
+  hosts `ProductEditDialog`, live `PriceTag` preview + zoom.
+- `src/components/labels/ProductPicker.tsx` — picker table (Produktname, Marke, Menge, Einheit,
+  Preis + edit pencil); row click toggles select + sets preview.
+- `src/components/labels/PriceTagPreview.tsx` — exact label design (black header = manufacturer,
+  bold name, quantity, big price w/ superscript cents + €, footer "Price per: unit"). 5.03×3.75 cm.
+- `src/components/products/ProductsTable.tsx` / `ProductEditDialog.tsx` — list + inline edit/create.
+- `src/components/settings/LabelSettingsForm.tsx` — categorized settings + live preview, fixed A4.
+- `src/components/sync/SyncPanel.tsx` / `ClearHistoryButton.tsx` — sync action + diagnostics.
+- `src/components/layout/AppNav.tsx` — brand → "/", hamburger menu on mobile, blue active state.
 
 ---
 
@@ -297,11 +310,16 @@ File: `src/app/api/hellocash/debug/route.ts`
 
 ---
 
-## Migrations Already Applied in Production
+## Migrations
 
-- `0001_extended_product_model.sql` — adds payload_hash, missing_since, last_seen_at, last_synced_at; creates product_overrides, sync_cache, label_selection_sets, label_selection_items
-- `0002_effective_products_view.sql` — creates effective_products view
-- `0003_anon_rls_policies.sql` — grants anon access to app tables (needed since auth is disabled)
+Applied in production: `0001`, `0002`, `0003`.
+
+**`0004_sync_run_diagnostics.sql` — PENDING.** Must be run in the Supabase SQL Editor **before**
+deploying the new sync code (it adds `fetched_count`, `total_available`, `pages_fetched`,
+`missing_count`, `duration_ms` to `sync_runs`; the run-logging insert fails without it). Additive only.
+
+Inline editing and manual products need **no** new migration — `product_overrides` already exists
+and manual products are plain `products` rows (`source='manual'`) written via the admin client.
 
 New migrations go in `supabase/migrations/` and must be applied manually in Supabase SQL Editor
 (no local Supabase CLI is configured).

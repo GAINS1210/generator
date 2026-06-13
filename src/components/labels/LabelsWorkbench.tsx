@@ -1,60 +1,30 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { Category, EffectiveProduct, LabelSettings } from '@/types';
 import { ProductPicker } from '@/components/labels/ProductPicker';
 import { SelectedProductsBar } from '@/components/labels/SelectedProductsBar';
 import { PriceTag, PriceTagSheet } from '@/components/labels/PriceTagPreview';
-import { SavedSelections, type SavedSet } from '@/components/labels/SavedSelections';
+import { ProductEditDialog } from '@/components/products/ProductEditDialog';
+import { useSelection } from '@/components/labels/SelectionContext';
 import { printLabels } from '@/lib/labels/print';
 
 export function LabelsWorkbench({
   products,
   categories,
   settings,
-  savedSets,
 }: {
   products: EffectiveProduct[];
   categories: Category[];
   settings: LabelSettings;
-  savedSets: SavedSet[];
 }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { selected, toggle, add, clear, count } = useSelection();
   const [activeId, setActiveId] = useState<string | null>(products[0]?.id ?? null);
   const [onlySelected, setOnlySelected] = useState(false);
   const [zoom, setZoom] = useState(settings.zoom ?? 1.45);
   const [mode, setMode] = useState<'pick' | 'preview'>('pick');
-
-  const toggle = useCallback((id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const selectAll = useCallback((ids: string[]) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      ids.forEach((id) => next.add(id));
-      return next;
-    });
-  }, []);
-
-  const clear = useCallback(() => {
-    setSelected(new Set());
-    setOnlySelected(false);
-  }, []);
-
-  const loadSelection = useCallback(
-    (ids: string[]) => {
-      const valid = new Set(products.map((p) => p.id));
-      setSelected(new Set(ids.filter((id) => valid.has(id))));
-    },
-    [products],
-  );
+  const [editing, setEditing] = useState<EffectiveProduct | null>(null);
 
   const activeProduct = useMemo(
     () => (activeId ? (products.find((p) => p.id === activeId) ?? null) : null),
@@ -72,19 +42,17 @@ export function LabelsWorkbench({
         <div className="no-print flex flex-wrap items-center gap-2">
           <button
             onClick={() => setMode('pick')}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
           >
-            Zurück zur Auswahl
+            ← Zurück zur Auswahl
           </button>
           <button
             onClick={printLabels}
-            className="rounded-md bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-500"
           >
             Drucken
           </button>
-          <span className="text-sm text-zinc-500 dark:text-zinc-400">
-            {selectedProducts.length} Preisschilder
-          </span>
+          <span className="text-sm text-zinc-500">{selectedProducts.length} Preisschilder</span>
         </div>
         <PriceTagSheet products={selectedProducts} settings={settings} />
       </div>
@@ -96,12 +64,6 @@ export function LabelsWorkbench({
 
   return (
     <div className="flex flex-col gap-4">
-      <SavedSelections
-        savedSets={savedSets}
-        selectedIds={Array.from(selected)}
-        onLoad={loadSelection}
-      />
-
       {/* Two-column layout: picker left, live preview right (stacked on mobile) */}
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
         {/* Left: product picker */}
@@ -113,20 +75,20 @@ export function LabelsWorkbench({
             activeId={activeId}
             onToggle={toggle}
             onActivate={setActiveId}
-            onSelectAll={selectAll}
+            onSelectAll={add}
             onSelectNone={clear}
+            onEdit={setEditing}
             onlySelected={onlySelected}
           />
         </div>
 
         {/* Right: live preview sidebar */}
         <div className="lg:w-72 lg:flex-shrink-0">
-          <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-4 lg:sticky lg:top-6 dark:border-zinc-800">
-            <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Live Vorschau
+          <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 lg:sticky lg:top-6">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+              Live-Vorschau
             </div>
 
-            {/* Tag preview scaled by zoom */}
             <div
               style={{
                 width: Math.round(tagWidthPx * zoom),
@@ -140,7 +102,6 @@ export function LabelsWorkbench({
               </div>
             </div>
 
-            {/* Zoom slider */}
             <div className="flex items-center gap-2">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-400"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
               <input
@@ -152,23 +113,36 @@ export function LabelsWorkbench({
                 onChange={(e) => setZoom(Number(e.target.value))}
                 className="flex-1"
               />
-              <span className="w-10 text-right text-xs tabular-nums text-zinc-500">
-                {Math.round(zoom * 100)}%
-              </span>
+              <span className="w-10 text-right text-xs tabular-nums text-zinc-500">{Math.round(zoom * 100)}%</span>
             </div>
             <div className="text-center text-xs text-zinc-400">
               {settings.tag_w.toFixed(2).replace('.', ',')} cm × {settings.tag_h.toFixed(2).replace('.', ',')} cm
             </div>
+            {activeProduct ? (
+              <button
+                onClick={() => setEditing(activeProduct)}
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+              >
+                Dieses Produkt bearbeiten
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
 
       <SelectedProductsBar
-        count={selected.size}
+        count={count}
         onlySelected={onlySelected}
         onToggleOnlySelected={() => setOnlySelected((v) => !v)}
         onClear={clear}
         onCreateLabels={() => setMode('preview')}
+      />
+
+      <ProductEditDialog
+        open={editing !== null}
+        product={editing}
+        categories={categories}
+        onClose={() => setEditing(null)}
       />
     </div>
   );

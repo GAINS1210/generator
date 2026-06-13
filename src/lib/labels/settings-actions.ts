@@ -1,8 +1,9 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { updateTag } from 'next/cache';
 
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { PRODUCTS_TAG } from '@/lib/products/queries';
 import type { LabelSettings } from '@/types';
 
 const NUMERIC_FIELDS: (keyof LabelSettings)[] = [
@@ -43,7 +44,6 @@ export async function saveLabelSettings(formData: FormData) {
 
   if (error) throw new Error(`Failed to save settings: ${error.message}`);
 
-  revalidatePath('/settings');
-  revalidatePath('/');
-  revalidatePath('/labels');
+  updateTag('settings');
+  updateTag(PRODUCTS_TAG);
 }

@@ -92,6 +92,17 @@ export interface Category {
   name: string;
 }
 
+/** Fields editable inline for a product (and for creating a manual product). */
+export interface ProductEditFields {
+  name?: string | null;
+  manufacturer?: string | null;
+  quantity?: string | null;
+  unit?: string | null;
+  price?: string | null;
+  ean?: string | null;
+  category_id?: string | null;
+}
+
 /** Layout / typography settings for the printed A4 label sheet. */
 export interface LabelSettings {
   id?: string;
