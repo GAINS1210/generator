@@ -7,14 +7,19 @@ import type { LabelSettings } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from('label_settings')
-    .select('*')
-    .is('user_id', null)
-    .maybeSingle();
+  let settings: LabelSettings = DEFAULT_LABEL_SETTINGS;
 
-  const settings: LabelSettings = { ...DEFAULT_LABEL_SETTINGS, ...(data ?? {}) };
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from('label_settings')
+      .select('*')
+      .is('user_id', null)
+      .maybeSingle();
+    settings = { ...DEFAULT_LABEL_SETTINGS, ...(data ?? {}) };
+  } catch {
+    // fall back to defaults if DB unreachable
+  }
 
   return (
     <div className="flex flex-col gap-6">
