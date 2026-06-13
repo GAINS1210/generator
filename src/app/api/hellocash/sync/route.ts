@@ -5,6 +5,7 @@ import { syncHellocash } from '@/lib/sync/syncHellocash';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // Vercel Pro: allow up to 60 s for full sync
 
 export async function POST() {
   try {

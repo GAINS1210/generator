@@ -1,15 +1,6 @@
 import 'server-only';
 
-/**
- * Minimal helloCash API client. READ-ONLY by design: this tool must never
- * write product changes back to helloCash, so only GET helpers exist here.
- *
- * The token comes from HELLOCASH_API_TOKEN and never leaves the server.
- */
-
 export interface HellocashArticle {
-  // helloCash field names are kept loose because the exact payload varies by
-  // account; mapArticle() normalises whatever shape arrives.
   [key: string]: unknown;
 }
 
@@ -33,7 +24,6 @@ export function createHellocashClient(): HellocashClient {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
       },
-      // Always hit the live API; never serve a stale cached response.
       cache: 'no-store',
     });
 
@@ -47,18 +37,32 @@ export function createHellocashClient(): HellocashClient {
     return res.json();
   }
 
+  function extractList(data: unknown): HellocashArticle[] {
+    if (Array.isArray(data)) return data as HellocashArticle[];
+    if (data && typeof data === 'object') {
+      const obj = data as Record<string, unknown>;
+      // try common wrapper keys
+      for (const key of ['articles', 'items', 'data', 'results']) {
+        if (Array.isArray(obj[key])) return obj[key] as HellocashArticle[];
+      }
+    }
+    return [];
+  }
+
   return {
     async fetchArticles() {
-      const data = await get('/articles');
-      // helloCash may wrap the list under `articles` or return a bare array.
-      if (Array.isArray(data)) {
-        return data as HellocashArticle[];
+      const PAGE_SIZE = 500;
+      const all: HellocashArticle[] = [];
+
+      for (let page = 1; page <= 200; page++) {
+        const raw = await get(`/articles?count=${PAGE_SIZE}&page=${page}`);
+        const items = extractList(raw);
+        all.push(...items);
+        // Fewer items than requested → this was the last page
+        if (items.length < PAGE_SIZE) break;
       }
-      if (data && typeof data === 'object' && 'articles' in data) {
-        const list = (data as { articles?: unknown }).articles;
-        return Array.isArray(list) ? (list as HellocashArticle[]) : [];
-      }
-      return [];
+
+      return all;
     },
   };
 }

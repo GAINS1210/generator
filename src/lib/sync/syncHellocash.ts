@@ -9,19 +9,6 @@ import type { SyncResult } from '@/types';
 
 const PROVIDER = 'hellocash' as const;
 
-/**
- * Reads all articles from helloCash and reconciles them into Supabase.
- *
- * Guarantees:
- *  - helloCash is only READ, never written.
- *  - `product_overrides` (local edits) are never touched here.
- *  - Unchanged articles (same payload hash) are skipped — only `last_seen_at`
- *    / `last_synced_at` are bumped.
- *  - Articles that disappear from helloCash are flagged inactive, never
- *    hard-deleted.
- *
- * Pass the admin (service-role) client so RLS doesn't block the writes.
- */
 export async function syncHellocash(
   supabase: SupabaseClient,
 ): Promise<SyncResult> {
@@ -44,10 +31,9 @@ export async function syncHellocash(
       .map(mapArticle)
       .filter((a): a is NormalizedArticle => a !== null);
 
-    // Ensure all referenced categories exist, then map name -> id.
     const categoryIdByName = await ensureCategories(supabase, normalized);
 
-    // Existing cache entries for this provider, keyed by external_id.
+    // Load all existing hashes in one query.
     const { data: cacheRows } = await supabase
       .from('sync_cache')
       .select('external_id, payload_hash')
@@ -60,30 +46,64 @@ export async function syncHellocash(
     const now = new Date().toISOString();
     const seenExternalIds: string[] = [];
 
+    // Buckets for batch writes.
+    const unchangedIds: string[] = [];
+    const changedProducts: ReturnType<typeof buildProductRow>[] = [];
+    const changedCacheRows: ReturnType<typeof buildCacheRow>[] = [];
+
     for (const article of normalized) {
       seenExternalIds.push(article.external_id);
       const payloadHash = stableHash(article);
       const previousHash = hashByExternalId.get(article.external_id);
 
       if (previousHash === payloadHash) {
-        // Unchanged: touch timestamps only, leave source + overrides alone.
-        await touchUnchanged(supabase, article.external_id, now);
+        unchangedIds.push(article.external_id);
         result.unchanged_count += 1;
-        continue;
-      }
-
-      const isNew = previousHash === undefined;
-      await upsertSourceProduct(supabase, article, categoryIdByName, payloadHash, now);
-      await upsertCache(supabase, article, payloadHash, now);
-
-      if (isNew) {
-        result.created_count += 1;
       } else {
-        result.updated_count += 1;
+        const isNew = previousHash === undefined;
+        const categoryId = article.category_name
+          ? (categoryIdByName.get(article.category_name) ?? null)
+          : null;
+
+        changedProducts.push(buildProductRow(article, categoryId, payloadHash, now));
+        changedCacheRows.push(buildCacheRow(article, payloadHash, now));
+
+        if (isNew) result.created_count += 1;
+        else result.updated_count += 1;
       }
     }
 
-    // Flag products that vanished from helloCash as inactive (never delete).
+    // Batch-write changed products and cache rows.
+    if (changedProducts.length > 0) {
+      const CHUNK = 200;
+      for (let i = 0; i < changedProducts.length; i += CHUNK) {
+        await supabase
+          .from('products')
+          .upsert(changedProducts.slice(i, i + CHUNK), { onConflict: 'source,source_id' });
+        await supabase
+          .from('sync_cache')
+          .upsert(changedCacheRows.slice(i, i + CHUNK), { onConflict: 'provider,external_id' });
+      }
+    }
+
+    // Batch-touch unchanged timestamps.
+    if (unchangedIds.length > 0) {
+      const CHUNK = 500;
+      for (let i = 0; i < unchangedIds.length; i += CHUNK) {
+        const chunk = unchangedIds.slice(i, i + CHUNK);
+        await supabase
+          .from('sync_cache')
+          .update({ last_seen_at: now, last_synced_at: now })
+          .eq('provider', PROVIDER)
+          .in('external_id', chunk);
+        await supabase
+          .from('products')
+          .update({ last_seen_at: now, last_synced_at: now, active: true, missing_since: null })
+          .eq('source', PROVIDER)
+          .in('source_id', chunk);
+      }
+    }
+
     await flagMissing(supabase, seenExternalIds, now);
 
     result.imported_count =
@@ -105,15 +125,49 @@ export async function syncHellocash(
     error_message: result.error_message ?? null,
     started_at: startedAt,
     finished_at: new Date().toISOString(),
-    raw_result: {
-      created: result.created_count,
-      updated: result.updated_count,
-      unchanged: result.unchanged_count,
-      skipped: result.skipped_count,
-    },
   });
 
   return result;
+}
+
+function buildProductRow(
+  article: NormalizedArticle,
+  categoryId: string | null,
+  payloadHash: string,
+  now: string,
+) {
+  return {
+    source: PROVIDER,
+    source_id: article.external_id,
+    category_id: categoryId,
+    name: article.name,
+    manufacturer: article.manufacturer,
+    quantity: article.quantity,
+    unit: article.unit,
+    price_cents: article.price_cents,
+    currency: article.currency,
+    ean: article.ean,
+    active: true,
+    missing_since: null,
+    payload_hash: payloadHash,
+    last_seen_at: now,
+    last_synced_at: now,
+  };
+}
+
+function buildCacheRow(
+  article: NormalizedArticle,
+  payloadHash: string,
+  now: string,
+) {
+  return {
+    provider: PROVIDER,
+    external_id: article.external_id,
+    payload_hash: payloadHash,
+    last_seen_at: now,
+    last_synced_at: now,
+    raw_payload: article as unknown as Record<string, unknown>,
+  };
 }
 
 async function ensureCategories(
@@ -142,84 +196,11 @@ async function ensureCategories(
   return map;
 }
 
-async function upsertSourceProduct(
-  supabase: SupabaseClient,
-  article: NormalizedArticle,
-  categoryIdByName: Map<string, string>,
-  payloadHash: string,
-  now: string,
-): Promise<void> {
-  const categoryId = article.category_name
-    ? categoryIdByName.get(article.category_name) ?? null
-    : null;
-
-  await supabase.from('products').upsert(
-    {
-      source: PROVIDER,
-      source_id: article.external_id,
-      category_id: categoryId,
-      name: article.name,
-      manufacturer: article.manufacturer,
-      quantity: article.quantity,
-      unit: article.unit,
-      price_cents: article.price_cents,
-      currency: article.currency,
-      ean: article.ean,
-      active: true,
-      missing_since: null,
-      payload_hash: payloadHash,
-      last_seen_at: now,
-      last_synced_at: now,
-      api_snapshot: article as unknown as Record<string, unknown>,
-    },
-    { onConflict: 'source,source_id' },
-  );
-}
-
-async function upsertCache(
-  supabase: SupabaseClient,
-  article: NormalizedArticle,
-  payloadHash: string,
-  now: string,
-): Promise<void> {
-  await supabase.from('sync_cache').upsert(
-    {
-      provider: PROVIDER,
-      external_id: article.external_id,
-      payload_hash: payloadHash,
-      last_seen_at: now,
-      last_synced_at: now,
-      raw_payload: article as unknown as Record<string, unknown>,
-    },
-    { onConflict: 'provider,external_id' },
-  );
-}
-
-async function touchUnchanged(
-  supabase: SupabaseClient,
-  externalId: string,
-  now: string,
-): Promise<void> {
-  await supabase
-    .from('sync_cache')
-    .update({ last_seen_at: now, last_synced_at: now })
-    .eq('provider', PROVIDER)
-    .eq('external_id', externalId);
-
-  await supabase
-    .from('products')
-    .update({ last_seen_at: now, last_synced_at: now, active: true, missing_since: null })
-    .eq('source', PROVIDER)
-    .eq('source_id', externalId);
-}
-
 async function flagMissing(
   supabase: SupabaseClient,
   seenExternalIds: string[],
   now: string,
 ): Promise<void> {
-  // Mark hellocash products not seen in this run as inactive. Supabase has no
-  // "not in (huge list)" sugar, so filter client-side via a fetch of ids.
   const { data: existing } = await supabase
     .from('products')
     .select('id, source_id, active')
@@ -231,9 +212,12 @@ async function flagMissing(
     .map((p) => p.id as string);
 
   if (missingIds.length > 0) {
-    await supabase
-      .from('products')
-      .update({ active: false, missing_since: now })
-      .in('id', missingIds);
+    const CHUNK = 500;
+    for (let i = 0; i < missingIds.length; i += CHUNK) {
+      await supabase
+        .from('products')
+        .update({ active: false, missing_since: now })
+        .in('id', missingIds.slice(i, i + CHUNK));
+    }
   }
 }
