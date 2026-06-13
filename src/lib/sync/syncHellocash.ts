@@ -3,7 +3,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { createHellocashClient } from '@/lib/hellocash/client';
-import { mapArticle, type NormalizedArticle } from '@/lib/hellocash/mapArticle';
+import { buildCategoryNameMap, mapArticle, type NormalizedArticle } from '@/lib/hellocash/mapArticle';
 import { stableHash } from '@/lib/sync/hash';
 import type { SyncResult } from '@/types';
 
@@ -31,13 +31,17 @@ export async function syncHellocash(
 
   try {
     const client = createHellocashClient();
-    const { articles, totalAvailable, pagesFetched } = await client.fetchArticles();
+    const [{ articles, totalAvailable, pagesFetched }, categories] = await Promise.all([
+      client.fetchArticles(),
+      client.fetchCategories(),
+    ]);
     result.fetched_count = articles.length;
     result.total_available = totalAvailable;
     result.pages_fetched = pagesFetched;
+    const categoryNameById = buildCategoryNameMap(categories);
 
     const normalized = articles
-      .map(mapArticle)
+      .map((article) => mapArticle(article, categoryNameById))
       .filter((a): a is NormalizedArticle => a !== null);
 
     // Articles that arrived but lacked a usable id were dropped by mapArticle.
@@ -56,7 +60,7 @@ export async function syncHellocash(
     const now = new Date().toISOString();
     const seenExternalIds: string[] = [];
     const [categoryIdByName, existingCategoryIdBySourceId] = await Promise.all([
-      ensureCategories(supabase, normalized),
+      ensureCategories(supabase, normalized, categories.map((category) => category.name)),
       loadExistingCategoryIds(supabase),
     ]);
 
@@ -211,12 +215,16 @@ function buildCacheRow(
 async function ensureCategories(
   supabase: SupabaseClient,
   articles: NormalizedArticle[],
+  knownCategoryNames: string[] = [],
 ): Promise<Map<string, string>> {
   const names = Array.from(
     new Set(
-      articles
+      [
+        ...knownCategoryNames,
+        ...articles
         .map((a) => a.category_name)
         .filter((n): n is string => Boolean(n)),
+      ]
     ),
   );
 

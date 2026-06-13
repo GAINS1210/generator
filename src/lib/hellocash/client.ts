@@ -4,6 +4,11 @@ export interface HellocashArticle {
   [key: string]: unknown;
 }
 
+export interface HellocashCategory {
+  id: string;
+  name: string;
+}
+
 /** Result of a full paginated fetch, including diagnostics for the Sync tool. */
 export interface FetchArticlesResult {
   articles: HellocashArticle[];
@@ -15,6 +20,7 @@ export interface FetchArticlesResult {
 
 export interface HellocashClient {
   fetchArticles(): Promise<FetchArticlesResult>;
+  fetchCategories(): Promise<HellocashCategory[]>;
 }
 
 export function createHellocashClient(): HellocashClient {
@@ -49,6 +55,62 @@ export function createHellocashClient(): HellocashClient {
 
   function getArticleId(article: HellocashArticle): unknown {
     return article['article_id'] ?? article['articleID'] ?? article['id'] ?? null;
+  }
+
+  function str(value: unknown): string | null {
+    if (value === null || value === undefined) return null;
+    const trimmed = String(value).trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  function extractCategoryList(data: unknown): unknown[] {
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === 'object') {
+      const obj = data as Record<string, unknown>;
+      for (const key of [
+        'article_groups',
+        'articleGroups',
+        'articlegroups',
+        'groups',
+        'categories',
+        'article_categories',
+        'articleCategories',
+        'articlecategories',
+        'items',
+        'data',
+        'results',
+      ]) {
+        if (Array.isArray(obj[key])) return obj[key] as unknown[];
+      }
+    }
+    return [];
+  }
+
+  function mapCategory(raw: unknown): HellocashCategory | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const obj = raw as Record<string, unknown>;
+    const id = str(
+      obj['article_category_id'] ??
+        obj['article_group_id'] ??
+        obj['articleCategoryId'] ??
+        obj['articleGroupId'] ??
+        obj['category_id'] ??
+        obj['group_id'] ??
+        obj['id'],
+    );
+    const name = str(
+      obj['article_category_name'] ??
+        obj['article_group_name'] ??
+        obj['articleCategoryName'] ??
+        obj['articleGroupName'] ??
+        obj['category_name'] ??
+        obj['group_name'] ??
+        obj['name'] ??
+        obj['title'] ??
+        obj['description'],
+    );
+
+    return id && name ? { id, name } : null;
   }
 
   return {
@@ -101,6 +163,35 @@ export function createHellocashClient(): HellocashClient {
       }
 
       return { articles: all, totalAvailable, pagesFetched };
+    },
+
+    async fetchCategories(): Promise<HellocashCategory[]> {
+      const paths = [
+        '/articlegroups',
+        '/articleGroups',
+        '/article-groups',
+        '/articlecategories',
+        '/articleCategories',
+        '/article-categories',
+        '/categories',
+        '/groups',
+      ];
+      const categoriesById = new Map<string, HellocashCategory>();
+
+      for (const path of paths) {
+        try {
+          const raw = await get(path);
+          for (const item of extractCategoryList(raw)) {
+            const category = mapCategory(item);
+            if (category) categoriesById.set(category.id, category);
+          }
+        } catch {
+          // helloCash installations differ in which grouping endpoints are
+          // enabled; try every known variant and use whichever returns names.
+        }
+      }
+
+      return Array.from(categoriesById.values());
     },
   };
 }

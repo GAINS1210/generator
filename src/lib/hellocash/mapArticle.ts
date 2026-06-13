@@ -1,5 +1,5 @@
 import { parsePriceCents } from '@/lib/labels/format';
-import type { HellocashArticle } from '@/lib/hellocash/client';
+import type { HellocashArticle, HellocashCategory } from '@/lib/hellocash/client';
 
 export interface NormalizedArticle {
   external_id: string;
@@ -29,7 +29,10 @@ function extractManufacturer(fullName: string | null): string | null {
   return idx > 0 ? fullName.slice(0, idx).trim() : null;
 }
 
-export function mapArticle(article: HellocashArticle): NormalizedArticle | null {
+export function mapArticle(
+  article: HellocashArticle,
+  categoryNameById: Map<string, string> = new Map(),
+): NormalizedArticle | null {
   // helloCash confirmed field names (from /api/hellocash/debug response):
   // article_id, article_name, article_gross_sellingPrice, article_eanCode,
   // article_comment (quantity/content), article_unit, article_category_id (numeric, no name)
@@ -48,8 +51,11 @@ export function mapArticle(article: HellocashArticle): NormalizedArticle | null 
     article['article_category_name'] ??
       article['article_category'] ??
       article['category_name'] ??
-      article['categoryName'],
+    article['categoryName'],
   );
+  const categoryName =
+    explicitCategoryName ??
+    (categoryExternalId ? categoryNameById.get(categoryExternalId) ?? null : null);
 
   return {
     external_id,
@@ -62,8 +68,12 @@ export function mapArticle(article: HellocashArticle): NormalizedArticle | null 
     ),
     currency: 'EUR',
     ean: str(article['article_eanCode']),
-    category_name: explicitCategoryName ?? (categoryExternalId ? `helloCash Kategorie ${categoryExternalId}` : null),
+    category_name: categoryName,
     category_external_id: categoryExternalId,
     provider_updated_at: str(article['article_modified'] ?? article['article_updated_at']),
   };
+}
+
+export function buildCategoryNameMap(categories: HellocashCategory[]): Map<string, string> {
+  return new Map(categories.map((category) => [category.id, category.name]));
 }

@@ -47,7 +47,16 @@ export async function GET() {
 
     // Probe category endpoints
     const categoryProbe: Record<string, unknown> = {};
-    for (const path of ['/articlegroups', '/articleGroups', '/categories', '/articlecategories']) {
+    for (const path of [
+      '/articlegroups',
+      '/articleGroups',
+      '/article-groups',
+      '/categories',
+      '/groups',
+      '/articlecategories',
+      '/articleCategories',
+      '/article-categories',
+    ]) {
       try {
         const cr = await fetch(`${baseUrl}${path}`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
