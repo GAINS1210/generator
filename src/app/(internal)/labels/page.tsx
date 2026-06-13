@@ -1,0 +1,62 @@
+import { createClient } from '@/lib/supabase/server';
+import { fetchCategories, fetchEffectiveProducts } from '@/lib/products/queries';
+import { DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
+import { LabelsWorkbench } from '@/components/labels/LabelsWorkbench';
+import type { LabelSettings } from '@/types';
+
+export const dynamic = 'force-dynamic';
+
+export default async function LabelsPage() {
+  const supabase = await createClient();
+
+  try {
+    const [products, categories] = await Promise.all([
+      fetchEffectiveProducts(supabase),
+      fetchCategories(supabase),
+    ]);
+
+    // Global (user_id null) settings, falling back to the legacy defaults.
+    const { data: settingsRow } = await supabase
+      .from('label_settings')
+      .select('*')
+      .is('user_id', null)
+      .maybeSingle();
+
+    const settings: LabelSettings = {
+      ...DEFAULT_LABEL_SETTINGS,
+      ...(settingsRow ?? {}),
+    };
+
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="no-print">
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+            Preisschilder
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            Produkte auswählen und als A4-Bogen drucken.
+          </p>
+        </div>
+        <LabelsWorkbench
+          products={products}
+          categories={categories}
+          settings={settings}
+        />
+      </div>
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unbekannter Fehler';
+    return (
+      <div className="rounded-lg border border-amber-300 bg-amber-50 p-6 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+        <h1 className="mb-2 text-base font-semibold">
+          Daten konnten nicht geladen werden
+        </h1>
+        <p>
+          Vermutlich sind die Migrationen aus <code>supabase/migrations/</code>{' '}
+          noch nicht eingespielt.
+        </p>
+        <p className="mt-2 font-mono text-xs opacity-80">{message}</p>
+      </div>
+    );
+  }
+}
