@@ -18,17 +18,21 @@ interface SyncRunRow {
 }
 
 export default async function SyncPage() {
-  const supabase = await createClient();
+  let rows: SyncRunRow[] = [];
 
-  const { data: runs } = await supabase
-    .from('sync_runs')
-    .select(
-      'id, provider, status, created_count, updated_count, unchanged_count, skipped_count, imported_count, error_message, finished_at, started_at',
-    )
-    .order('started_at', { ascending: false, nullsFirst: false })
-    .limit(20);
-
-  const rows = (runs ?? []) as SyncRunRow[];
+  try {
+    const supabase = await createClient();
+    const { data: runs } = await supabase
+      .from('sync_runs')
+      .select(
+        'id, provider, status, created_count, updated_count, unchanged_count, skipped_count, imported_count, error_message, finished_at, started_at',
+      )
+      .order('started_at', { ascending: false, nullsFirst: false })
+      .limit(20);
+    rows = (runs ?? []) as SyncRunRow[];
+  } catch {
+    // show empty table if DB unreachable
+  }
 
   return (
     <div className="flex flex-col gap-6">

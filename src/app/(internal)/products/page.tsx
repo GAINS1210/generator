@@ -6,31 +6,50 @@ import type { Category, EffectiveProduct } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export default async function ProductsPage() {
-  const supabase = await createClient();
-
   let products: EffectiveProduct[] = [];
   let categories: Category[] = [];
   let errorMessage: string | null = null;
 
   try {
-    [products, categories] = await Promise.all([
-      fetchEffectiveProducts(supabase),
-      fetchCategories(supabase),
-    ]);
+    const supabase = await createClient();
+
+    try {
+      // Try the effective_products view first (requires migrations to be applied).
+      [products, categories] = await Promise.all([
+        fetchEffectiveProducts(supabase),
+        fetchCategories(supabase),
+      ]);
+    } catch {
+      // Fallback: view doesn't exist yet — read raw products table instead.
+      const { data: rawProducts } = await supabase
+        .from('products')
+        .select('id, source, source_id, name, manufacturer, quantity, unit, price_cents, currency, ean, category_id, active')
+        .eq('active', true)
+        .order('name', { ascending: true });
+
+      const { data: rawCategories } = await supabase
+        .from('categories')
+        .select('id, name')
+        .order('name', { ascending: true });
+
+      products = (rawProducts ?? []).map((p) => ({
+        ...p,
+        category_name: null,
+        icon: null,
+        has_override: false,
+      })) as EffectiveProduct[];
+
+      categories = (rawCategories ?? []) as Category[];
+    }
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : 'Unbekannter Fehler';
   }
 
   if (errorMessage) {
     return (
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-6 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-        <h1 className="mb-2 text-base font-semibold">
-          Produkte konnten nicht geladen werden
-        </h1>
-        <p>
-          Vermutlich sind die Migrationen aus <code>supabase/migrations/</code>{' '}
-          noch nicht eingespielt (die View <code>effective_products</code> fehlt).
-        </p>
+      <div className="rounded-lg border border-red-300 bg-red-50 p-6 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+        <h1 className="mb-2 text-base font-semibold">Verbindungsfehler</h1>
+        <p>Supabase konnte nicht erreicht werden. Bitte die Env-Variablen in Vercel prüfen.</p>
         <p className="mt-2 font-mono text-xs opacity-80">{errorMessage}</p>
       </div>
     );
@@ -43,7 +62,7 @@ export default async function ProductsPage() {
           Produkte
         </h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Effektive Daten (lokale Änderungen haben Vorrang vor helloCash).
+          {products.length} Produkte
         </p>
       </div>
       <ProductsTable products={products} categories={categories} />
