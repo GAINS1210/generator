@@ -31,7 +31,7 @@ export function SelectedProductsBar({
             onClick={onToggleOnlySelected}
             className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium leading-tight text-zinc-700 transition-colors hover:bg-zinc-100 sm:text-sm"
           >
-            {onlySelected ? 'Alle anzeigen' : 'Nur Auswahl'}
+            {onlySelected ? 'Alle anzeigen' : 'Auswahl anzeigen'}
           </button>
           <button
             onClick={onClear}

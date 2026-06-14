@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { Category, EffectiveProduct, LabelSettings } from '@/types';
-import { ProductPicker } from '@/components/labels/ProductPicker';
+import { ProductPicker, SELECTED_PRODUCTS_CATEGORY } from '@/components/labels/ProductPicker';
 import { SelectedProductsBar } from '@/components/labels/SelectedProductsBar';
 import { PriceTag, PriceTagSheet } from '@/components/labels/PriceTagPreview';
 import { ProductEditDialog } from '@/components/products/ProductEditDialog';
@@ -26,7 +26,9 @@ export function LabelsWorkbench({
   const { selected, toggle, add, clear, count } = useSelection();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [onlySelected, setOnlySelected] = useState(false);
+  const [pickerCategoryId, setPickerCategoryId] = useState('');
   const [zoom, setZoom] = useState(DEFAULT_PREVIEW_ZOOM);
+  const [isMobilePreview, setIsMobilePreview] = useState(false);
   const [mode, setMode] = useState<'pick' | 'preview'>('pick');
   const [editing, setEditing] = useState<EffectiveProduct | null>(null);
 
@@ -39,6 +41,39 @@ export function LabelsWorkbench({
     () => products.filter((p) => selected.has(p.id)),
     [products, selected],
   );
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsMobilePreview(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  function showSelectedProducts() {
+    setOnlySelected(true);
+    setPickerCategoryId(SELECTED_PRODUCTS_CATEGORY);
+  }
+
+  function handleToggleOnlySelected() {
+    if (onlySelected) {
+      setOnlySelected(false);
+      if (pickerCategoryId === SELECTED_PRODUCTS_CATEGORY) {
+        setPickerCategoryId('all');
+      }
+      return;
+    }
+
+    showSelectedProducts();
+  }
+
+  function clearSelection() {
+    clear();
+    setOnlySelected(false);
+    if (pickerCategoryId === SELECTED_PRODUCTS_CATEGORY) {
+      setPickerCategoryId('');
+    }
+  }
 
   if (mode === 'preview') {
     return (
@@ -65,7 +100,8 @@ export function LabelsWorkbench({
 
   const tagWidthPx = settings.tag_w * (96 / 2.54);
   const tagHeightPx = settings.tag_h * (96 / 2.54);
-  const previewHeight = Math.max(172, Math.round(tagHeightPx * zoom) + 34);
+  const previewZoom = isMobilePreview ? DEFAULT_PREVIEW_ZOOM : zoom;
+  const previewHeight = Math.max(172, Math.round(tagHeightPx * previewZoom) + 34);
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,9 +114,12 @@ export function LabelsWorkbench({
           onToggle={toggle}
           onActivate={setActiveId}
           onSelectAll={add}
-          onSelectNone={clear}
+          onSelectNone={clearSelection}
           onEdit={setEditing}
           onlySelected={onlySelected}
+          onOnlySelectedChange={setOnlySelected}
+          categoryId={pickerCategoryId}
+          onCategoryChange={setPickerCategoryId}
         />
 
         <aside className="lg:sticky lg:top-6 lg:self-start">
@@ -94,7 +133,7 @@ export function LabelsWorkbench({
                   {activeProduct?.name ?? 'Kein Produkt aktiv'}
                 </div>
               </div>
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500">
+              <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500 sm:inline-flex">
                 {Math.round(zoom * 100)}%
               </span>
             </div>
@@ -105,7 +144,7 @@ export function LabelsWorkbench({
             >
               <div
                 style={{
-                  transform: `scale(${zoom})`,
+                  transform: `scale(${previewZoom})`,
                   transformOrigin: 'center',
                   flexShrink: 0,
                   width: tagWidthPx,
@@ -116,7 +155,7 @@ export function LabelsWorkbench({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 sm:flex">
               <span className="text-xs text-zinc-400">Zoom</span>
               <input
                 type="range"
@@ -150,8 +189,8 @@ export function LabelsWorkbench({
       <SelectedProductsBar
         count={count}
         onlySelected={onlySelected}
-        onToggleOnlySelected={() => setOnlySelected((v) => !v)}
-        onClear={clear}
+        onToggleOnlySelected={handleToggleOnlySelected}
+        onClear={clearSelection}
         onCreateLabels={() => setMode('preview')}
       />
 

@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import type { Category, EffectiveProduct } from '@/types';
 import { formatPrice } from '@/lib/labels/format';
 
+export const SELECTED_PRODUCTS_CATEGORY = '__selected_products__';
+
 export function ProductPicker({
   products,
   categories,
@@ -16,6 +18,9 @@ export function ProductPicker({
   onSelectNone,
   onEdit,
   onlySelected,
+  onOnlySelectedChange,
+  categoryId,
+  onCategoryChange,
 }: {
   products: EffectiveProduct[];
   categories: Category[];
@@ -27,26 +32,57 @@ export function ProductPicker({
   onSelectNone: () => void;
   onEdit: (p: EffectiveProduct) => void;
   onlySelected: boolean;
+  onOnlySelectedChange: (value: boolean) => void;
+  categoryId: string;
+  onCategoryChange: (value: string) => void;
 }) {
   const [search, setSearch] = useState('');
-  const [categoryId, setCategoryId] = useState('');
 
-  const hasFilter = search.trim() !== '' || categoryId !== '' || onlySelected;
+  const selectedViewActive = categoryId === SELECTED_PRODUCTS_CATEGORY || onlySelected;
+  const hasFilter = search.trim() !== '' || categoryId !== '' || selectedViewActive;
+
+  const categoryProducts = useMemo(() => {
+    if (!hasFilter) return [];
+    if (selectedViewActive) return products.filter((p) => selected.has(p.id));
+    if (categoryId === '' || categoryId === 'all') return products;
+    return products.filter((p) => p.category_id === categoryId);
+  }, [products, categoryId, selected, selectedViewActive, hasFilter]);
 
   const filtered = useMemo(() => {
-    if (!hasFilter) return [];
     const term = search.trim().toLowerCase();
-    return products.filter((p) => {
-      if (onlySelected && !selected.has(p.id)) return false;
-      if (categoryId !== 'all' && categoryId !== '' && p.category_id !== categoryId) return false;
-      if (!term) return true;
-      return [p.name, p.manufacturer, p.ean]
+    if (!term) return categoryProducts;
+    return categoryProducts.filter((p) =>
+      [p.name, p.manufacturer, p.ean]
         .filter(Boolean)
-        .some((v) => v!.toLowerCase().includes(term));
-    });
-  }, [products, search, categoryId, onlySelected, selected, hasFilter]);
+        .some((v) => v!.toLowerCase().includes(term)),
+    );
+  }, [categoryProducts, search]);
 
   const visibleSelectedCount = filtered.filter((p) => selected.has(p.id)).length;
+
+  function handleCategoryChange(value: string) {
+    onCategoryChange(value);
+    onOnlySelectedChange(value === SELECTED_PRODUCTS_CATEGORY);
+  }
+
+  function handleSelectNone() {
+    onSelectNone();
+    if (categoryId === SELECTED_PRODUCTS_CATEGORY) {
+      onCategoryChange('');
+      onOnlySelectedChange(false);
+    }
+  }
+
+  function handleToggleProduct(product: EffectiveProduct) {
+    const wasSelected = selected.has(product.id);
+    onActivate(product.id);
+    onToggle(product.id);
+
+    if (selectedViewActive && wasSelected && selected.size === 1) {
+      onCategoryChange('');
+      onOnlySelectedChange(false);
+    }
+  }
 
   return (
     <section className="flex min-w-0 flex-col gap-3">
@@ -58,10 +94,13 @@ export function ProductPicker({
             </span>
             <select
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
               <option value="">Kategorie auswählen</option>
+              {selected.size > 0 ? (
+                <option value={SELECTED_PRODUCTS_CATEGORY}>Ausgewählte Produkte</option>
+              ) : null}
               <option value="all">Alle Kategorien</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
@@ -78,7 +117,7 @@ export function ProductPicker({
               Alle
             </button>
             <button
-              onClick={onSelectNone}
+              onClick={handleSelectNone}
               disabled={selected.size === 0}
               className="rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:text-sm"
             >
@@ -138,7 +177,7 @@ export function ProductPicker({
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => { onActivate(p.id); onToggle(p.id); }}
+                        onChange={() => handleToggleProduct(p)}
                         className="h-4 w-4 accent-blue-600"
                       />
                     </td>
@@ -182,7 +221,7 @@ export function ProductPicker({
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-zinc-700">
-                      {onlySelected ? 'Keine ausgewählten Produkte in dieser Ansicht.' : 'Keine Produkte gefunden.'}
+                      {selectedViewActive ? 'Keine ausgewählten Produkte.' : 'Keine Produkte gefunden.'}
                     </p>
                     <p className="mt-1 text-xs text-zinc-400">
                       Suche oder Kategorie ändern, dann wird die Tabelle wieder gefüllt.
@@ -197,7 +236,7 @@ export function ProductPicker({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
         <span>
-          {hasFilter ? `${filtered.length} von ${products.length} Produkten` : `${products.length} Produkte gesamt`}
+          {hasFilter ? `${filtered.length} von ${categoryProducts.length} Produkten` : `${products.length} Produkte gesamt`}
         </span>
         <span>
           {selected.size} ausgewählt{hasFilter && selected.size > 0 ? `, ${visibleSelectedCount} sichtbar` : ''}
