@@ -18,7 +18,7 @@ export function SelectedProductsBar({
   }
 
   return (
-    <div className="no-print sticky bottom-0 z-10 mt-4 rounded-xl border border-zinc-200 bg-white/95 p-2.5 shadow-lg backdrop-blur">
+    <div className="no-print mt-4 mb-6 rounded-xl border border-zinc-200 bg-white p-2.5 shadow-sm sm:sticky sm:bottom-3 sm:z-10 sm:mb-3 sm:bg-white/95 sm:shadow-lg sm:backdrop-blur">
       <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-zinc-900">

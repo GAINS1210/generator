@@ -51,8 +51,8 @@ export function ProductPicker({
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <label className="block">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+          <label className="block min-w-0">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
               Kategorie filtern
             </span>
@@ -69,18 +69,18 @@ export function ProductPicker({
             </select>
           </label>
 
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-1.5 sm:gap-2">
             <button
               onClick={() => onSelectAll(filtered.map((p) => p.id))}
               disabled={filtered.length === 0}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:text-sm"
             >
               Alle
             </button>
             <button
               onClick={onSelectNone}
               disabled={selected.size === 0}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:text-sm"
             >
               Keine
             </button>
