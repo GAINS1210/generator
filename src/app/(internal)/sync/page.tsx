@@ -6,8 +6,7 @@ import type { SyncRun } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
-const SELECT =
-  'id, provider, status, created_count, updated_count, unchanged_count, skipped_count, imported_count, fetched_count, total_available, pages_fetched, missing_count, category_count, category_created_count, categorized_count, uncategorized_count, protected_override_count, duration_ms, error_message, finished_at, started_at';
+const SELECT = '*';
 
 function fmtNumber(value: number | null | undefined): string {
   if (value === null || value === undefined) return '-';
