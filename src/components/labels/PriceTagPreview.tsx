@@ -1,5 +1,7 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+
 import type { EffectiveProduct, LabelSettings } from '@/types';
 import { normalizeLabelFontFamily } from '@/lib/labels/fonts';
 
@@ -143,16 +145,32 @@ export function PriceTagSheet({
   products: EffectiveProduct[];
   settings: LabelSettings;
 }) {
+  const mobilePreviewScale = 0.72;
+
   return (
     <div
-      className="print-sheet flex flex-wrap bg-white"
+      className="print-sheet label-preview-sheet flex flex-wrap bg-white"
       style={{
         padding: `${settings.margin}mm`,
         gap: `${settings.gap_v}mm ${settings.gap_h}mm`,
       }}
     >
       {products.map((product) => (
-        <PriceTag key={product.id} product={product} settings={settings} />
+        <div
+          key={product.id}
+          className="label-preview-slot"
+          style={{
+            '--tag-w': `${settings.tag_w}cm`,
+            '--tag-h': `${settings.tag_h}cm`,
+            '--screen-w': `${settings.tag_w * mobilePreviewScale}cm`,
+            '--screen-h': `${settings.tag_h * mobilePreviewScale}cm`,
+            '--screen-scale': mobilePreviewScale,
+          } as CSSProperties}
+        >
+          <div className="label-preview-inner">
+            <PriceTag product={product} settings={settings} />
+          </div>
+        </div>
       ))}
     </div>
   );
