@@ -10,6 +10,10 @@ import { ProductEditDialog } from '@/components/products/ProductEditDialog';
 import { useSelection } from '@/components/labels/SelectionContext';
 import { printLabels } from '@/lib/labels/print';
 
+const MIN_PREVIEW_ZOOM = 0.9;
+const MAX_PREVIEW_ZOOM = 1.3;
+const DEFAULT_PREVIEW_ZOOM = 1.0;
+
 export function LabelsWorkbench({
   products,
   categories,
@@ -22,7 +26,7 @@ export function LabelsWorkbench({
   const { selected, toggle, add, clear, count } = useSelection();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [onlySelected, setOnlySelected] = useState(false);
-  const [zoom, setZoom] = useState(1.0);
+  const [zoom, setZoom] = useState(DEFAULT_PREVIEW_ZOOM);
   const [mode, setMode] = useState<'pick' | 'preview'>('pick');
   const [editing, setEditing] = useState<EffectiveProduct | null>(null);
 
@@ -116,9 +120,9 @@ export function LabelsWorkbench({
               <span className="text-xs text-zinc-400">Zoom</span>
               <input
                 type="range"
-                min={0.5}
-                max={3}
-                step={0.05}
+                min={MIN_PREVIEW_ZOOM}
+                max={MAX_PREVIEW_ZOOM}
+                step={0.01}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
                 className="min-w-0 flex-1"
