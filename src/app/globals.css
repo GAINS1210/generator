@@ -61,6 +61,9 @@ input[type="range"] {
   gap: var(--sheet-gap-y) var(--sheet-gap-x);
   padding: var(--sheet-padding);
   box-sizing: border-box;
+  width: 210mm;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 @media screen and (max-width: 639px) {
@@ -150,6 +153,10 @@ input[type="range"] {
   .label-print-page:last-child {
     break-after: auto !important;
     page-break-after: auto !important;
+  }
+
+  .label-print-page.is-full-print-page {
+    align-content: center !important;
   }
 
   .label-preview-slot {

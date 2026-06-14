@@ -22,7 +22,7 @@ function chunkProducts<T>(items: T[], chunkSize: number): T[][] {
   return pages.length > 0 ? pages : [[]];
 }
 
-function getProductsPerA4Page(settings: LabelSettings): number {
+function getA4LabelLayout(settings: LabelSettings): { columns: number; rows: number; perPage: number } {
   const pageWidthCm = 21;
   const pageHeightCm = 29.7;
   const marginCm = Math.max(0, settings.margin / 10);
@@ -32,7 +32,7 @@ function getProductsPerA4Page(settings: LabelSettings): number {
   const usableHeight = Math.max(0, pageHeightCm - marginCm * 2);
   const columns = Math.max(1, Math.floor((usableWidth + gapHCm) / (settings.tag_w + gapHCm)));
   const rows = Math.max(1, Math.floor((usableHeight + gapVCm) / (settings.tag_h + gapVCm)));
-  return columns * rows;
+  return { columns, rows, perPage: columns * rows };
 }
 
 export function PriceTag({
@@ -167,7 +167,8 @@ export function PriceTagSheet({
   settings: LabelSettings;
 }) {
   const mobilePreviewScale = 0.72;
-  const pages = chunkProducts(products, getProductsPerA4Page(settings));
+  const layout = getA4LabelLayout(settings);
+  const pages = chunkProducts(products, layout.perPage);
   const sheetVars = {
     '--tag-w': `${settings.tag_w}cm`,
     '--tag-h': `${settings.tag_h}cm`,
@@ -177,6 +178,7 @@ export function PriceTagSheet({
     '--sheet-padding': `${settings.margin}mm`,
     '--sheet-gap-x': `${settings.gap_h}mm`,
     '--sheet-gap-y': `${settings.gap_v}mm`,
+    '--sheet-columns': layout.columns,
   } as CSSProperties;
 
   return (
@@ -184,7 +186,7 @@ export function PriceTagSheet({
       {pages.map((pageProducts, pageIndex) => (
         <div
           key={`page-${pageIndex}`}
-          className="label-print-page"
+          className={`label-print-page ${pageProducts.length === layout.perPage ? 'is-full-print-page' : ''}`}
         >
           {pageProducts.map((product) => (
             <div key={product.id} className="label-preview-slot">
