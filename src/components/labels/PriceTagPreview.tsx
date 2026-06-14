@@ -14,6 +14,27 @@ function parsePriceDisplay(cents: number | null): { main: string; cents: string 
   };
 }
 
+function chunkProducts<T>(items: T[], chunkSize: number): T[][] {
+  const pages: T[][] = [];
+  for (let index = 0; index < items.length; index += chunkSize) {
+    pages.push(items.slice(index, index + chunkSize));
+  }
+  return pages.length > 0 ? pages : [[]];
+}
+
+function getProductsPerA4Page(settings: LabelSettings): number {
+  const pageWidthCm = 21;
+  const pageHeightCm = 29.7;
+  const marginCm = Math.max(0, settings.margin / 10);
+  const gapHCm = Math.max(0, settings.gap_h / 10);
+  const gapVCm = Math.max(0, settings.gap_v / 10);
+  const usableWidth = Math.max(0, pageWidthCm - marginCm * 2);
+  const usableHeight = Math.max(0, pageHeightCm - marginCm * 2);
+  const columns = Math.max(1, Math.floor((usableWidth + gapHCm) / (settings.tag_w + gapHCm)));
+  const rows = Math.max(1, Math.floor((usableHeight + gapVCm) / (settings.tag_h + gapVCm)));
+  return columns * rows;
+}
+
 export function PriceTag({
   product,
   settings,
@@ -146,30 +167,32 @@ export function PriceTagSheet({
   settings: LabelSettings;
 }) {
   const mobilePreviewScale = 0.72;
+  const pages = chunkProducts(products, getProductsPerA4Page(settings));
+  const sheetVars = {
+    '--tag-w': `${settings.tag_w}cm`,
+    '--tag-h': `${settings.tag_h}cm`,
+    '--screen-w': `${settings.tag_w * mobilePreviewScale}cm`,
+    '--screen-h': `${settings.tag_h * mobilePreviewScale}cm`,
+    '--screen-scale': mobilePreviewScale,
+    '--sheet-padding': `${settings.margin}mm`,
+    '--sheet-gap-x': `${settings.gap_h}mm`,
+    '--sheet-gap-y': `${settings.gap_v}mm`,
+  } as CSSProperties;
 
   return (
-    <div
-      className="print-sheet label-preview-sheet flex flex-wrap bg-white"
-      style={{
-        padding: `${settings.margin}mm`,
-        gap: `${settings.gap_v}mm ${settings.gap_h}mm`,
-      }}
-    >
-      {products.map((product) => (
+    <div className="print-sheet label-preview-sheet bg-white" style={sheetVars}>
+      {pages.map((pageProducts, pageIndex) => (
         <div
-          key={product.id}
-          className="label-preview-slot"
-          style={{
-            '--tag-w': `${settings.tag_w}cm`,
-            '--tag-h': `${settings.tag_h}cm`,
-            '--screen-w': `${settings.tag_w * mobilePreviewScale}cm`,
-            '--screen-h': `${settings.tag_h * mobilePreviewScale}cm`,
-            '--screen-scale': mobilePreviewScale,
-          } as CSSProperties}
+          key={`page-${pageIndex}`}
+          className="label-print-page"
         >
-          <div className="label-preview-inner">
-            <PriceTag product={product} settings={settings} />
-          </div>
+          {pageProducts.map((product) => (
+            <div key={product.id} className="label-preview-slot">
+              <div className="label-preview-inner">
+                <PriceTag product={product} settings={settings} />
+              </div>
+            </div>
+          ))}
         </div>
       ))}
     </div>
