@@ -145,6 +145,16 @@ export interface SyncResult {
   pages_fetched: number;
   /** Products flagged active = false this run (gone from helloCash). */
   missing_count: number;
+  /** Categories returned by helloCash. */
+  category_count: number;
+  /** Categories newly created in our database during this run. */
+  category_created_count: number;
+  /** Products that could be assigned to a category. */
+  categorized_count: number;
+  /** Products with no category information from helloCash. */
+  uncategorized_count: number;
+  /** Existing local edits that were preserved. */
+  protected_override_count: number;
   /** Wall-clock duration in milliseconds. */
   duration_ms: number;
   error_message?: string | null;
@@ -164,6 +174,11 @@ export interface SyncRun {
   total_available: number | null;
   pages_fetched: number | null;
   missing_count: number | null;
+  category_count: number | null;
+  category_created_count: number | null;
+  categorized_count: number | null;
+  uncategorized_count: number | null;
+  protected_override_count: number | null;
   duration_ms: number | null;
   error_message: string | null;
   started_at: string | null;

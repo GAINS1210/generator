@@ -26,6 +26,11 @@ export async function syncHellocash(
     total_available: null,
     pages_fetched: 0,
     missing_count: 0,
+    category_count: 0,
+    category_created_count: 0,
+    categorized_count: 0,
+    uncategorized_count: 0,
+    protected_override_count: 0,
     duration_ms: 0,
   };
 
@@ -38,6 +43,7 @@ export async function syncHellocash(
     result.fetched_count = articles.length;
     result.total_available = totalAvailable;
     result.pages_fetched = pagesFetched;
+    result.category_count = categories.length;
     const categoryNameById = buildCategoryNameMap(categories);
 
     const normalized = articles
@@ -59,10 +65,14 @@ export async function syncHellocash(
 
     const now = new Date().toISOString();
     const seenExternalIds: string[] = [];
-    const [categoryIdByName, existingCategoryIdBySourceId] = await Promise.all([
+    const [categorySync, existingCategoryIdBySourceId, protectedOverrides] = await Promise.all([
       ensureCategories(supabase, normalized, categories.map((category) => category.name)),
       loadExistingCategoryIds(supabase),
+      countProtectedOverrides(supabase),
     ]);
+    const categoryIdByName = categorySync.idByName;
+    result.category_created_count = categorySync.createdCount;
+    result.protected_override_count = protectedOverrides;
 
     // Buckets for batch writes.
     const unchangedIds: string[] = [];
@@ -71,6 +81,11 @@ export async function syncHellocash(
 
     for (const article of normalized) {
       seenExternalIds.push(article.external_id);
+      if (article.category_name && categoryIdByName.has(article.category_name)) {
+        result.categorized_count += 1;
+      } else {
+        result.uncategorized_count += 1;
+      }
       const payloadHash = stableHash(article);
       const previousHash = hashByExternalId.get(article.external_id);
 
@@ -163,6 +178,11 @@ export async function syncHellocash(
     pages_fetched: result.pages_fetched,
     missing_count: result.missing_count,
     duration_ms: result.duration_ms,
+    category_count: result.category_count,
+    category_created_count: result.category_created_count,
+    categorized_count: result.categorized_count,
+    uncategorized_count: result.uncategorized_count,
+    protected_override_count: result.protected_override_count,
   });
 
   if (insertError) {
@@ -216,17 +236,19 @@ async function ensureCategories(
   supabase: SupabaseClient,
   articles: NormalizedArticle[],
   knownCategoryNames: string[] = [],
-): Promise<Map<string, string>> {
+): Promise<{ idByName: Map<string, string>; createdCount: number }> {
+  const articleCategoryNames = articles
+    .map((a) => a.category_name)
+    .filter((n): n is string => Boolean(n));
   const names = Array.from(
     new Set(
-      [
-        ...knownCategoryNames,
-        ...articles
-        .map((a) => a.category_name)
-        .filter((n): n is string => Boolean(n)),
-      ]
+      [...knownCategoryNames, ...articleCategoryNames]
+        .map((name) => name.trim())
+        .filter(Boolean),
     ),
   );
+
+  let createdCount = 0;
 
   if (names.length > 0) {
     const { data: existing } = await supabase.from('categories').select('name');
@@ -237,6 +259,7 @@ async function ensureCategories(
       await supabase
         .from('categories')
         .insert(missingNames.map((name) => ({ name })));
+      createdCount = missingNames.length;
     }
   }
 
@@ -245,7 +268,7 @@ async function ensureCategories(
   for (const row of data ?? []) {
     map.set(row.name as string, row.id as string);
   }
-  return map;
+  return { idByName: map, createdCount };
 }
 
 async function loadExistingCategoryIds(
@@ -262,6 +285,14 @@ async function loadExistingCategoryIds(
     map.set(row.source_id as string, row.category_id as string);
   }
   return map;
+}
+
+async function countProtectedOverrides(supabase: SupabaseClient): Promise<number> {
+  const { count } = await supabase
+    .from('product_overrides')
+    .select('*', { count: 'exact', head: true });
+
+  return count ?? 0;
 }
 
 async function flagMissing(

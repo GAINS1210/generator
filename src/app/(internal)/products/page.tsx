@@ -26,10 +26,11 @@ export default async function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="max-w-3xl">
         <h1 className="text-2xl font-bold text-zinc-900">Produkte</h1>
-        <p className="text-sm text-zinc-500">
-          {products.length.toLocaleString('de-AT')} Produkte. Namen, Marke, Preis &amp; mehr direkt bearbeiten oder eigene Produkte anlegen.
+        <p className="mt-1 text-sm leading-relaxed text-zinc-500">
+          {products.length.toLocaleString('de-AT')} Produkte. Wichtige Felder direkt in der Tabelle bearbeiten,
+          Details über die Zeile öffnen und eigene Produkte anlegen.
         </p>
       </div>
       <ProductsTable products={products} categories={categories} />

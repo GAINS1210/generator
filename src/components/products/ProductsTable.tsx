@@ -225,13 +225,13 @@ export function ProductsTable({
         </p>
       ) : null}
 
-      <div className="max-h-[70vh] overflow-y-auto overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="min-w-[560px] border-collapse text-xs sm:w-full sm:text-sm">
+      <div className="max-h-[70vh] overflow-y-auto overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <table className="min-w-[520px] border-collapse text-xs sm:w-full sm:text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50 text-left text-[11px] uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="w-[230px] px-2 py-2 font-medium sm:px-4 sm:py-2.5">Produkt</th>
-              <th className="w-[110px] px-2 py-2 font-medium sm:px-4 sm:py-2.5">Marke</th>
-              <th className="w-[110px] px-2 py-2 font-medium sm:px-4 sm:py-2.5">Kategorie</th>
+              <th className="w-[210px] px-2 py-2 font-medium sm:w-[260px] sm:px-4 sm:py-2.5">Produkt</th>
+              <th className="w-[96px] px-2 py-2 font-medium sm:w-[130px] sm:px-4 sm:py-2.5">Marke</th>
+              <th className="w-[96px] px-2 py-2 font-medium sm:w-[130px] sm:px-4 sm:py-2.5">Kategorie</th>
               <th className="hidden px-4 py-2.5 font-medium sm:table-cell">EAN</th>
               <th className="w-[90px] px-2 py-2 text-right font-medium sm:px-4 sm:py-2.5">Preis</th>
               <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Quelle</th>
@@ -250,16 +250,16 @@ export function ProductsTable({
                 {renderEditableCell(
                   p,
                   'name',
-                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                  <div className="flex min-w-0 items-center gap-1 sm:gap-2">
                     {p.icon ? <span>{p.icon}</span> : null}
                     <span className="truncate font-medium text-zinc-900">{p.name ?? '—'}</span>
                     {p.has_override ? (
-                      <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700 sm:inline">
+                      <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 sm:px-2 sm:text-[10px]">
                         geändert
                       </span>
                     ) : null}
                   </div>,
-                  'max-w-[230px]',
+                  'max-w-[210px] sm:max-w-[260px]',
                 )}
                 {renderEditableCell(p, 'manufacturer', <span className="block truncate">{p.manufacturer || '—'}</span>, 'max-w-[110px] text-zinc-700')}
                 {renderEditableCell(p, 'category_id', <span className="block truncate">{p.category_name ?? '—'}</span>, 'max-w-[110px] text-zinc-600')}

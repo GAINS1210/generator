@@ -20,7 +20,7 @@ export function LabelsWorkbench({
   settings: LabelSettings;
 }) {
   const { selected, toggle, add, clear, count } = useSelection();
-  const [activeId, setActiveId] = useState<string | null>(products[0]?.id ?? null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [onlySelected, setOnlySelected] = useState(false);
   const [zoom, setZoom] = useState(1.0);
   const [mode, setMode] = useState<'pick' | 'preview'>('pick');
@@ -39,12 +39,12 @@ export function LabelsWorkbench({
   if (mode === 'preview') {
     return (
       <div className="flex flex-col gap-4">
-        <div className="no-print flex flex-wrap items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white p-2 shadow-sm">
           <button
             onClick={() => setMode('pick')}
             className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
           >
-            ← Zurück zur Auswahl
+            Zurück zur Auswahl
           </button>
           <button
             onClick={printLabels}
@@ -61,37 +61,42 @@ export function LabelsWorkbench({
 
   const tagWidthPx = settings.tag_w * (96 / 2.54);
   const tagHeightPx = settings.tag_h * (96 / 2.54);
-  const previewHeight = Math.max(180, Math.round(tagHeightPx * zoom) + 24);
+  const previewHeight = Math.max(172, Math.round(tagHeightPx * zoom) + 34);
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Two-column layout: picker left, live preview right (stacked on mobile) */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
-        {/* Left: product picker */}
-        <div className="min-w-0 flex-1">
-          <ProductPicker
-            products={products}
-            categories={categories}
-            selected={selected}
-            activeId={activeId}
-            onToggle={toggle}
-            onActivate={setActiveId}
-            onSelectAll={add}
-            onSelectNone={clear}
-            onEdit={setEditing}
-            onlySelected={onlySelected}
-          />
-        </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-6">
+        <ProductPicker
+          products={products}
+          categories={categories}
+          selected={selected}
+          activeId={activeId}
+          onToggle={toggle}
+          onActivate={setActiveId}
+          onSelectAll={add}
+          onSelectNone={clear}
+          onEdit={setEditing}
+          onlySelected={onlySelected}
+        />
 
-        {/* Right: live preview sidebar */}
-        <div className="lg:w-72 lg:flex-shrink-0">
-          <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 lg:sticky lg:top-6">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
-              Live-Vorschau
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                  Live-Vorschau
+                </div>
+                <div className="mt-1 max-w-48 truncate text-sm font-medium text-zinc-800">
+                  {activeProduct?.name ?? 'Kein Produkt aktiv'}
+                </div>
+              </div>
+              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500">
+                {Math.round(zoom * 100)}%
+              </span>
             </div>
 
             <div
-              className="flex items-center justify-center overflow-hidden rounded-lg bg-zinc-50 p-3"
+              className="flex items-center justify-center overflow-hidden rounded-lg border border-zinc-100 bg-zinc-50 p-3"
               style={{ height: previewHeight }}
             >
               <div
@@ -108,7 +113,7 @@ export function LabelsWorkbench({
             </div>
 
             <div className="flex items-center gap-2">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-400"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <span className="text-xs text-zinc-400">Zoom</span>
               <input
                 type="range"
                 min={0.5}
@@ -116,12 +121,11 @@ export function LabelsWorkbench({
                 step={0.05}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="flex-1"
+                className="min-w-0 flex-1"
               />
-              <span className="w-10 text-right text-xs tabular-nums text-zinc-500">{Math.round(zoom * 100)}%</span>
             </div>
             <div className="text-center text-xs text-zinc-400">
-              {settings.tag_w.toFixed(2).replace('.', ',')} cm × {settings.tag_h.toFixed(2).replace('.', ',')} cm
+              {settings.tag_w.toFixed(2).replace('.', ',')} cm x {settings.tag_h.toFixed(2).replace('.', ',')} cm
             </div>
             {activeProduct ? (
               <button
@@ -130,9 +134,13 @@ export function LabelsWorkbench({
               >
                 Dieses Produkt bearbeiten
               </button>
-            ) : null}
+            ) : (
+              <div className="rounded-lg border border-dashed border-zinc-200 px-3 py-2 text-center text-xs text-zinc-400">
+                Wähle ein Produkt aus der Liste, dann erscheint hier die Vorschau.
+              </div>
+            )}
           </div>
-        </div>
+        </aside>
       </div>
 
       <SelectedProductsBar
