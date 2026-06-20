@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { Category, EffectiveProduct, ProductEditFields } from '@/types';
@@ -54,6 +54,7 @@ function DialogBody({
   categories: Category[];
 }) {
   const router = useRouter();
+  const closeOnPointerUp = useRef(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -135,7 +136,18 @@ function DialogBody({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
+      onPointerDown={(event) => {
+        closeOnPointerUp.current = event.target === event.currentTarget;
+      }}
+      onPointerUp={(event) => {
+        if (closeOnPointerUp.current && event.target === event.currentTarget) {
+          onClose();
+        }
+        closeOnPointerUp.current = false;
+      }}
+      onPointerCancel={() => {
+        closeOnPointerUp.current = false;
+      }}
     >
       <div
         className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"

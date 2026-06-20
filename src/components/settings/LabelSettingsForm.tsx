@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
-import type { EffectiveProduct, LabelSettings } from '@/types';
+import type { EffectiveProduct, LabelSettings, LabelSettingsTemplate } from '@/types';
 import { PriceTag } from '@/components/labels/PriceTagPreview';
 import { LABEL_FONT_OPTIONS, normalizeLabelFontFamily } from '@/lib/labels/fonts';
 
@@ -61,15 +62,29 @@ function Section({ title, description, children }: { title: string; description?
   );
 }
 
+function fmtSize(settings: LabelSettings) {
+  return `${settings.tag_w.toFixed(2).replace('.', ',')} x ${settings.tag_h.toFixed(2).replace('.', ',')} cm`;
+}
+
 export function LabelSettingsForm({
   settings,
   saveAction,
+  templates,
+  saveTemplateAction,
+  deleteTemplateAction,
 }: {
   settings: LabelSettings;
   saveAction: (formData: FormData) => Promise<void>;
+  templates: LabelSettingsTemplate[];
+  saveTemplateAction: (formData: FormData) => Promise<void>;
+  deleteTemplateAction: (templateId: string) => Promise<void>;
 }) {
+  const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+  const [templateStatus, setTemplateStatus] = useState<string | null>(null);
+  const [templatePending, startTemplateTransition] = useTransition();
 
   // Controlled values that feed both the form submission and the live preview.
   const [v, setV] = useState({
@@ -118,6 +133,19 @@ export function LabelSettingsForm({
     [v, settings],
   );
 
+  function buildSettingsFormData() {
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(v)) {
+      formData.set(key, value);
+    }
+    formData.set('zoom', String(settings.zoom));
+    formData.set('format', settings.format);
+    formData.set('theme', settings.theme);
+    formData.set('accent', settings.accent);
+    formData.set('icon_size', String(settings.icon_size));
+    return formData;
+  }
+
   async function handleAction(formData: FormData) {
     setPending(true);
     setSaved(false);
@@ -129,6 +157,40 @@ export function LabelSettingsForm({
     }
   }
 
+  function handleSaveTemplate() {
+    const name = templateName.trim();
+    if (!name) {
+      setTemplateStatus('Bitte zuerst einen Namen eingeben.');
+      return;
+    }
+
+    setTemplateStatus(null);
+    startTemplateTransition(async () => {
+      try {
+        const formData = buildSettingsFormData();
+        formData.set('template_name', name);
+        await saveTemplateAction(formData);
+        setTemplateName('');
+        setTemplateStatus('Vorlage gespeichert.');
+        router.refresh();
+      } catch (error) {
+        setTemplateStatus(error instanceof Error ? error.message : 'Vorlage konnte nicht gespeichert werden.');
+      }
+    });
+  }
+
+  function handleDeleteTemplate(templateId: string) {
+    setTemplateStatus(null);
+    startTemplateTransition(async () => {
+      try {
+        await deleteTemplateAction(templateId);
+        router.refresh();
+      } catch (error) {
+        setTemplateStatus(error instanceof Error ? error.message : 'Vorlage konnte nicht gelöscht werden.');
+      }
+    });
+  }
+
   const previewZoom = 1;
   const tagWpx = previewSettings.tag_w * (96 / 2.54) * previewZoom;
   const tagHpx = previewSettings.tag_h * (96 / 2.54) * previewZoom;
@@ -137,6 +199,70 @@ export function LabelSettingsForm({
     <div className="flex flex-col gap-6 lg:flex-row">
       {/* Form */}
       <form action={handleAction} className="flex min-w-0 flex-1 flex-col gap-4">
+        <section className="rounded-xl border border-zinc-200 bg-white p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900">Vorlagen</h3>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Speichere die aktuellen Größen-, Abstand- und Schriftwerte als abrufbare Vorlage.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="text"
+                value={templateName}
+                onChange={(event) => setTemplateName(event.target.value)}
+                placeholder="Name der Vorlage"
+                className={fieldClass}
+              />
+              <button
+                type="button"
+                onClick={handleSaveTemplate}
+                disabled={templatePending}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60"
+              >
+                Vorlage speichern
+              </button>
+            </div>
+          </div>
+
+          {templates.length > 0 ? (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {templates.map((template) => (
+                <div key={template.id} className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-zinc-900">{template.name}</div>
+                      <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] text-zinc-500">
+                        <span>{fmtSize(template.settings)}</span>
+                        <span>Preis {template.settings.font_price} pt</span>
+                        <span>Rand {template.settings.margin} mm</span>
+                        <span>{template.settings.font_name} pt Name</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTemplate(template.id)}
+                      disabled={templatePending}
+                      className="rounded-md px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                    >
+                      Löschen
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-3 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-3 text-xs text-zinc-500">
+              Noch keine Vorlagen gespeichert.
+            </div>
+          )}
+
+          {templateStatus ? (
+            <p className="mt-2 text-xs font-medium text-zinc-500">{templateStatus}</p>
+          ) : null}
+        </section>
+
         <Section
           title="Etikett-Maße"
           description="Größe eines einzelnen Preisschilds. Standard: 5,03 × 3,75 cm."

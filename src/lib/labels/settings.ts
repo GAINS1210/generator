@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache';
 
-import type { LabelSettings } from '@/types';
+import type { LabelSettings, LabelSettingsTemplate } from '@/types';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { PRODUCTS_TAG } from '@/lib/products/queries';
 
@@ -44,4 +44,32 @@ export const getCachedSettings = unstable_cache(
   },
   ['label-settings'],
   { tags: [PRODUCTS_TAG, 'settings'], revalidate: 300 },
+);
+
+function normalizeTemplateSettings(value: unknown): LabelSettings {
+  if (!value || typeof value !== 'object') return DEFAULT_LABEL_SETTINGS;
+  return { ...DEFAULT_LABEL_SETTINGS, ...(value as Partial<LabelSettings>), user_id: null };
+}
+
+export const getCachedSettingTemplates = unstable_cache(
+  async (): Promise<LabelSettingsTemplate[]> => {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('label_setting_templates')
+      .select('id, name, description, settings, created_at, updated_at')
+      .order('created_at', { ascending: false });
+
+    if (error) return [];
+
+    return (data ?? []).map((row) => ({
+      id: row.id as string,
+      name: row.name as string,
+      description: (row.description as string | null) ?? null,
+      settings: normalizeTemplateSettings(row.settings),
+      created_at: row.created_at as string,
+      updated_at: row.updated_at as string,
+    }));
+  },
+  ['label-setting-templates'],
+  { tags: ['settings', 'label-setting-templates'], revalidate: 300 },
 );

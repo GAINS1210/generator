@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import type { Category, EffectiveProduct, LabelSettings } from '@/types';
+import type { Category, EffectiveProduct, LabelSettings, LabelSettingsTemplate } from '@/types';
 import { ProductPicker, SELECTED_PRODUCTS_CATEGORY } from '@/components/labels/ProductPicker';
 import { SelectedProductsBar } from '@/components/labels/SelectedProductsBar';
 import { PriceTag, PriceTagSheet } from '@/components/labels/PriceTagPreview';
+import { LabelTemplatePicker } from '@/components/labels/LabelTemplatePicker';
 import { ProductEditDialog } from '@/components/products/ProductEditDialog';
 import { useSelection } from '@/components/labels/SelectionContext';
 import { printLabels } from '@/lib/labels/print';
@@ -18,10 +19,14 @@ export function LabelsWorkbench({
   products,
   categories,
   settings,
+  templates,
+  applyTemplateAction,
 }: {
   products: EffectiveProduct[];
   categories: Category[];
   settings: LabelSettings;
+  templates: LabelSettingsTemplate[];
+  applyTemplateAction: (templateId: string) => Promise<void>;
 }) {
   const { selected, toggle, add, clear, count } = useSelection();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -105,6 +110,8 @@ export function LabelsWorkbench({
 
   return (
     <div className="flex flex-col gap-4">
+      <LabelTemplatePicker templates={templates} applyTemplateAction={applyTemplateAction} />
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-6">
         <ProductPicker
           products={products}

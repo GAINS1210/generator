@@ -12,6 +12,105 @@
   --background: #f8fafc; /* zinc-50/slate-50 */
   --foreground: #18181b; /* zinc-900 */
   --accent: #2563eb;     /* blue-600 */
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f4f4f5;
+  --app-text: #18181b;
+  --app-muted: #71717a;
+  --app-soft: #a1a1aa;
+  --app-border: #e4e4e7;
+  --app-primary: #2563eb;
+  --app-primary-hover: #1d4ed8;
+  --app-primary-soft: #dbeafe;
+  --app-focus: rgba(37, 99, 235, 0.18);
+  --app-nav: rgba(255, 255, 255, 0.92);
+  --app-table: #f9fafb;
+  --app-danger-soft: #fef2f2;
+  --app-danger: #dc2626;
+}
+
+:root[data-panel-theme="fresh"][data-color-mode="light"] {
+  --app-bg: #f3fbf8;
+  --app-surface: #ffffff;
+  --app-surface-muted: #e7f6f1;
+  --app-text: #10201c;
+  --app-muted: #4f6760;
+  --app-soft: #78918a;
+  --app-border: #cfe5de;
+  --app-primary: #0f766e;
+  --app-primary-hover: #115e59;
+  --app-primary-soft: #ccfbf1;
+  --app-focus: rgba(15, 118, 110, 0.18);
+  --app-nav: rgba(255, 255, 255, 0.9);
+  --app-table: #eef8f4;
+}
+
+:root[data-panel-theme="graphite"][data-color-mode="light"] {
+  --app-bg: #f6f3ee;
+  --app-surface: #fffaf1;
+  --app-surface-muted: #ede7dc;
+  --app-text: #211d18;
+  --app-muted: #655b4e;
+  --app-soft: #978a7a;
+  --app-border: #ded3c1;
+  --app-primary: #b45309;
+  --app-primary-hover: #92400e;
+  --app-primary-soft: #fed7aa;
+  --app-focus: rgba(180, 83, 9, 0.18);
+  --app-nav: rgba(255, 250, 241, 0.92);
+  --app-table: #f1eadf;
+}
+
+:root[data-color-mode="dark"] {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --app-bg: #09090b;
+  --app-surface: #18181b;
+  --app-surface-muted: #27272a;
+  --app-text: #fafafa;
+  --app-muted: #a1a1aa;
+  --app-soft: #71717a;
+  --app-border: #3f3f46;
+  --app-primary: #60a5fa;
+  --app-primary-hover: #3b82f6;
+  --app-primary-soft: #1e3a8a;
+  --app-focus: rgba(96, 165, 250, 0.24);
+  --app-nav: rgba(24, 24, 27, 0.92);
+  --app-table: #1f2937;
+  --app-danger-soft: #450a0a;
+  --app-danger: #f87171;
+}
+
+:root[data-panel-theme="fresh"][data-color-mode="dark"] {
+  --app-bg: #071512;
+  --app-surface: #0f2420;
+  --app-surface-muted: #16352f;
+  --app-text: #ecfdf5;
+  --app-muted: #9fc8bd;
+  --app-soft: #669084;
+  --app-border: #24564d;
+  --app-primary: #5eead4;
+  --app-primary-hover: #2dd4bf;
+  --app-primary-soft: #134e4a;
+  --app-focus: rgba(94, 234, 212, 0.22);
+  --app-nav: rgba(15, 36, 32, 0.92);
+  --app-table: #12312b;
+}
+
+:root[data-panel-theme="graphite"][data-color-mode="dark"] {
+  --app-bg: #11100d;
+  --app-surface: #1f1b15;
+  --app-surface-muted: #2d261b;
+  --app-text: #fff7ed;
+  --app-muted: #d6c2a3;
+  --app-soft: #9f8a69;
+  --app-border: #493b27;
+  --app-primary: #f59e0b;
+  --app-primary-hover: #d97706;
+  --app-primary-soft: #78350f;
+  --app-focus: rgba(245, 158, 11, 0.22);
+  --app-nav: rgba(31, 27, 21, 0.92);
+  --app-table: #2a241b;
 }
 
 @theme inline {
@@ -22,9 +121,100 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--app-bg);
+  color: var(--app-text);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.bg-zinc-50,
+.bg-slate-50 {
+  background-color: var(--app-bg) !important;
+}
+
+.bg-white {
+  background-color: var(--app-surface) !important;
+}
+
+.bg-zinc-50,
+.bg-zinc-100 {
+  background-color: var(--app-surface-muted) !important;
+}
+
+.min-h-full.bg-zinc-50,
+.flex-1.bg-zinc-50 {
+  background-color: var(--app-bg) !important;
+}
+
+.bg-zinc-900 {
+  background-color: var(--app-primary) !important;
+}
+
+.text-zinc-900,
+.text-zinc-800,
+.text-zinc-700 {
+  color: var(--app-text) !important;
+}
+
+.text-zinc-600,
+.text-zinc-500 {
+  color: var(--app-muted) !important;
+}
+
+.text-zinc-400 {
+  color: var(--app-soft) !important;
+}
+
+.border-zinc-100,
+.border-zinc-200,
+.border-zinc-300,
+.border-zinc-800 {
+  border-color: var(--app-border) !important;
+}
+
+.bg-blue-600 {
+  background-color: var(--app-primary) !important;
+}
+
+.hover\:bg-blue-500:hover {
+  background-color: var(--app-primary-hover) !important;
+}
+
+.hover\:bg-blue-50:hover,
+.bg-blue-50 {
+  background-color: var(--app-primary-soft) !important;
+}
+
+.text-blue-600,
+.hover\:text-blue-600:hover {
+  color: var(--app-primary) !important;
+}
+
+.focus\:border-blue-500:focus {
+  border-color: var(--app-primary) !important;
+}
+
+.focus\:ring-blue-100:focus {
+  --tw-ring-color: var(--app-focus) !important;
+}
+
+header {
+  background: var(--app-nav) !important;
+  border-color: var(--app-border) !important;
+  backdrop-filter: blur(14px);
+}
+
+input,
+select,
+textarea {
+  background-color: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  border-color: var(--app-border) !important;
+}
+
+thead,
+.sticky.top-0 {
+  background-color: var(--app-table) !important;
 }
 
 /* Blue accent for native range sliders (zoom controls). */

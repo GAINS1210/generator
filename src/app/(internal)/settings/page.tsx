@@ -1,15 +1,23 @@
-import { getCachedSettings, DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
-import { saveLabelSettings } from '@/lib/labels/settings-actions';
+import { getCachedSettings, getCachedSettingTemplates, DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
+import {
+  deleteLabelSettingsTemplate,
+  saveLabelSettings,
+  saveLabelSettingsTemplate,
+} from '@/lib/labels/settings-actions';
 import { LabelSettingsForm } from '@/components/settings/LabelSettingsForm';
-import type { LabelSettings } from '@/types';
+import type { LabelSettings, LabelSettingsTemplate } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   let settings: LabelSettings = DEFAULT_LABEL_SETTINGS;
+  let templates: LabelSettingsTemplate[] = [];
 
   try {
-    settings = await getCachedSettings();
+    [settings, templates] = await Promise.all([
+      getCachedSettings(),
+      getCachedSettingTemplates(),
+    ]);
   } catch {
     // fall back to defaults
   }
@@ -22,7 +30,13 @@ export default async function SettingsPage() {
           Layout &amp; Schrift der Preisschilder. Gilt global für alle Bögen. Änderungen sofort in der Vorschau sichtbar.
         </p>
       </div>
-      <LabelSettingsForm settings={settings} saveAction={saveLabelSettings} />
+      <LabelSettingsForm
+        settings={settings}
+        templates={templates}
+        saveAction={saveLabelSettings}
+        saveTemplateAction={saveLabelSettingsTemplate}
+        deleteTemplateAction={deleteLabelSettingsTemplate}
+      />
     </div>
   );
 }

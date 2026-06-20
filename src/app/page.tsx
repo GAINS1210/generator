@@ -1,8 +1,9 @@
 import { getCachedProducts, getCachedCategories } from '@/lib/products/queries';
-import { getCachedSettings, DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
+import { getCachedSettings, getCachedSettingTemplates, DEFAULT_LABEL_SETTINGS } from '@/lib/labels/settings';
+import { applyLabelSettingsTemplate } from '@/lib/labels/settings-actions';
 import { LabelsWorkbench } from '@/components/labels/LabelsWorkbench';
 import { AppNav } from '@/components/layout/AppNav';
-import type { Category, EffectiveProduct, LabelSettings } from '@/types';
+import type { Category, EffectiveProduct, LabelSettings, LabelSettingsTemplate } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,13 +11,15 @@ export default async function HomePage() {
   let products: EffectiveProduct[] = [];
   let categories: Category[] = [];
   let settings: LabelSettings = DEFAULT_LABEL_SETTINGS;
+  let templates: LabelSettingsTemplate[] = [];
   let errorMessage: string | null = null;
 
   try {
-    [products, categories, settings] = await Promise.all([
+    [products, categories, settings, templates] = await Promise.all([
       getCachedProducts(),
       getCachedCategories(),
       getCachedSettings(),
+      getCachedSettingTemplates(),
     ]);
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : 'Unbekannter Fehler';
@@ -37,7 +40,13 @@ export default async function HomePage() {
               <h1 className="text-2xl font-bold text-zinc-900">Generator</h1>
               <p className="text-sm text-zinc-500">Produkte auswählen, bearbeiten und als A4-Bogen drucken.</p>
             </div>
-            <LabelsWorkbench products={products} categories={categories} settings={settings} />
+            <LabelsWorkbench
+              products={products}
+              categories={categories}
+              settings={settings}
+              templates={templates}
+              applyTemplateAction={applyLabelSettingsTemplate}
+            />
           </div>
         )}
       </main>

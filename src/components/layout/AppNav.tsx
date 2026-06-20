@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ThemeControls } from '@/components/theme/ThemeControls';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Generator' },
@@ -51,6 +52,10 @@ export function AppNav({ userEmail }: { userEmail?: string | null }) {
           </span>
         ) : null}
 
+        <div className="hidden sm:block">
+          <ThemeControls />
+        </div>
+
         {/* Mobile hamburger */}
         <button
           className="ml-auto rounded-md p-2 text-zinc-600 hover:bg-zinc-100 sm:hidden dark:text-zinc-400 dark:hover:bg-zinc-800"
@@ -89,6 +94,9 @@ export function AppNav({ userEmail }: { userEmail?: string | null }) {
               </li>
             ))}
           </ul>
+          <div className="border-t border-zinc-100 px-4 py-3 dark:border-zinc-800">
+            <ThemeControls compact />
+          </div>
         </div>
       )}
     </header>

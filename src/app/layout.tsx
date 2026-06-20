@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Barlow, DM_Sans, Geist, Geist_Mono, Inter, Nunito, Roboto } from "next/font/google";
 import "./globals.css";
 import { SelectionProvider } from "@/components/labels/SelectionContext";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,7 +60,9 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${labelInter.variable} ${labelRoboto.variable} ${labelDmSans.variable} ${labelBarlow.variable} ${labelNunito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <SelectionProvider>{children}</SelectionProvider>
+        <ThemeProvider>
+          <SelectionProvider>{children}</SelectionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

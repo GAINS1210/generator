@@ -128,6 +128,15 @@ export interface LabelSettings {
   accent: string;
 }
 
+export interface LabelSettingsTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  settings: LabelSettings;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Outcome counters and diagnostics produced by a single sync run. */
 export interface SyncResult {
   provider: ProductSource;
