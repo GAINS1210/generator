@@ -19,6 +19,7 @@ function centsToInput(cents: number | null | undefined): string {
 const inputClass =
   'w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
 const labelClass = 'flex flex-col gap-1 text-xs font-medium text-zinc-600';
+const AUTOSAVE_DELAY_MS = 3500;
 
 export function ProductEditDialog({
   open,
@@ -55,6 +56,7 @@ function DialogBody({
 }) {
   const router = useRouter();
   const closeOnPointerUp = useRef(false);
+  const savedInBackground = useRef(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -71,6 +73,13 @@ function DialogBody({
 
   const isNew = product === null;
   const isManual = product?.source === 'manual';
+
+  function closeDialog() {
+    if (savedInBackground.current) {
+      router.refresh();
+    }
+    onClose();
+  }
 
   function set<K extends keyof ProductEditFields>(key: K, value: string) {
     if (!isNew) {
@@ -104,12 +113,12 @@ function DialogBody({
 
         setDirty(false);
         setAutoSaveState('saved');
-        router.refresh();
+        savedInBackground.current = true;
       });
-    }, 1800);
+    }, AUTOSAVE_DELAY_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [dirty, fields, isNew, pending, product, router]);
+  }, [dirty, fields, isNew, pending, product]);
 
   function handleSave() {
     setError(null);
@@ -141,7 +150,7 @@ function DialogBody({
       }}
       onPointerUp={(event) => {
         if (closeOnPointerUp.current && event.target === event.currentTarget) {
-          onClose();
+          closeDialog();
         }
         closeOnPointerUp.current = false;
       }}
@@ -157,7 +166,7 @@ function DialogBody({
           <h2 className="text-base font-semibold text-zinc-900">
             {isNew ? 'Neues Produkt' : 'Produkt bearbeiten'}
           </h2>
-          <button onClick={onClose} className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100" aria-label="Schließen">
+          <button onClick={closeDialog} className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100" aria-label="Schließen">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -242,7 +251,7 @@ function DialogBody({
                         : ''}
               </span>
             ) : null}
-            <button onClick={onClose} disabled={pending} className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-50">
+            <button onClick={closeDialog} disabled={pending} className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-50">
               Abbrechen
             </button>
             <button onClick={handleSave} disabled={pending} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60">

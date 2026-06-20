@@ -6,6 +6,8 @@ import type { Category, EffectiveProduct } from '@/types';
 import { formatPrice } from '@/lib/labels/format';
 
 export const SELECTED_PRODUCTS_CATEGORY = '__selected_products__';
+const INITIAL_VISIBLE_ROWS = 150;
+const VISIBLE_ROW_STEP = 150;
 
 export function ProductPicker({
   products,
@@ -37,6 +39,7 @@ export function ProductPicker({
   onCategoryChange: (value: string) => void;
 }) {
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
 
   const selectedViewActive = categoryId === SELECTED_PRODUCTS_CATEGORY || onlySelected;
   const hasFilter = search.trim() !== '' || categoryId !== '' || selectedViewActive;
@@ -59,10 +62,17 @@ export function ProductPicker({
   }, [categoryProducts, search]);
 
   const visibleSelectedCount = filtered.filter((p) => selected.has(p.id)).length;
+  const visibleProducts = filtered.slice(0, visibleCount);
 
   function handleCategoryChange(value: string) {
+    setVisibleCount(INITIAL_VISIBLE_ROWS);
     onCategoryChange(value);
     onOnlySelectedChange(value === SELECTED_PRODUCTS_CATEGORY);
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setVisibleCount(INITIAL_VISIBLE_ROWS);
   }
 
   function handleSelectNone() {
@@ -130,7 +140,7 @@ export function ProductPicker({
           type="search"
           placeholder="Name, Marke oder EAN suchen ..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => handleSearchChange(e.target.value)}
           className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
       </div>
@@ -158,7 +168,7 @@ export function ProductPicker({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => {
+              {visibleProducts.map((p) => {
                 const isSelected = selected.has(p.id);
                 const isActive = p.id === activeId;
                 return (
@@ -233,6 +243,16 @@ export function ProductPicker({
           </table>
         </div>
       )}
+
+      {hasFilter && visibleProducts.length < filtered.length ? (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + VISIBLE_ROW_STEP)}
+          className="self-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+        >
+          Weitere {Math.min(VISIBLE_ROW_STEP, filtered.length - visibleProducts.length)} Produkte anzeigen
+        </button>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
         <span>

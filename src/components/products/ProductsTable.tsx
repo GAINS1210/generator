@@ -10,6 +10,8 @@ import { ProductEditDialog } from '@/components/products/ProductEditDialog';
 
 type EditableField = 'name' | 'manufacturer' | 'category_id' | 'ean' | 'price';
 type EditingCell = { productId: string; field: EditableField } | null;
+const INITIAL_VISIBLE_ROWS = 250;
+const VISIBLE_ROW_STEP = 250;
 
 function centsToInput(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) return '';
@@ -45,6 +47,7 @@ export function ProductsTable({
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
   const [editing, setEditing] = useState<EffectiveProduct | null>(null);
   const [editingCell, setEditingCell] = useState<EditingCell>(null);
   const [draft, setDraft] = useState('');
@@ -61,6 +64,18 @@ export function ProductsTable({
         .some((v) => v!.toLowerCase().includes(term));
     });
   }, [products, search, categoryId]);
+
+  const visibleProducts = filtered.slice(0, visibleCount);
+
+  function updateSearch(value: string) {
+    setSearch(value);
+    setVisibleCount(INITIAL_VISIBLE_ROWS);
+  }
+
+  function updateCategory(value: string) {
+    setCategoryId(value);
+    setVisibleCount(INITIAL_VISIBLE_ROWS);
+  }
 
   function startInlineEdit(product: EffectiveProduct, field: EditableField) {
     skipBlurSave.current = false;
@@ -187,12 +202,12 @@ export function ProductsTable({
           type="search"
           placeholder="Produkt, Marke oder EAN suchen …"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => updateSearch(e.target.value)}
           className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
         <select
           value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
+          onChange={(e) => updateCategory(e.target.value)}
           className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500"
         >
           <option value="all">Alle Kategorien</option>
@@ -239,7 +254,7 @@ export function ProductsTable({
             </tr>
           </thead>
           <tbody>
-            {filtered.map((p, index) => (
+            {visibleProducts.map((p, index) => (
               <tr
                 key={p.id}
                 onClick={() => setEditing(p)}
@@ -297,6 +312,16 @@ export function ProductsTable({
           </tbody>
         </table>
       </div>
+
+      {visibleProducts.length < filtered.length ? (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + VISIBLE_ROW_STEP)}
+          className="self-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+        >
+          Weitere {Math.min(VISIBLE_ROW_STEP, filtered.length - visibleProducts.length)} Produkte anzeigen
+        </button>
+      ) : null}
 
       <ProductEditDialog
         open={editing !== null}
