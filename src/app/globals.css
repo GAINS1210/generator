@@ -11,7 +11,7 @@
 :root {
   --background: #f8fafc; /* zinc-50/slate-50 */
   --foreground: #18181b; /* zinc-900 */
-  --accent: #2563eb;     /* blue-600 */
+  --accent: #2563eb;     /* panel control accent */
   --app-bg: #f8fafc;
   --app-surface: #ffffff;
   --app-surface-muted: #f4f4f5;
@@ -27,9 +27,22 @@
   --app-table: #f9fafb;
   --app-danger-soft: #fef2f2;
   --app-danger: #dc2626;
+  --app-info-bg: #dff2ff;
+  --app-info-border: #bae6fd;
+  --app-info-text: #075985;
+  --app-success-bg: #e6f7ef;
+  --app-success-border: #a7f3d0;
+  --app-success-text: #047857;
+  --app-warning-bg: #fff7db;
+  --app-warning-border: #fde68a;
+  --app-warning-text: #a16207;
+  --app-danger-bg: #fee2e2;
+  --app-danger-border: #fecaca;
+  --app-danger-text: #b91c1c;
 }
 
 :root[data-panel-theme="azure"][data-color-mode="light"] {
+  --accent: #0284c7;
   --app-bg: #f5f9ff;
   --app-surface: #ffffff;
   --app-surface-muted: #eaf3ff;
@@ -43,9 +56,22 @@
   --app-focus: rgba(2, 132, 199, 0.18);
   --app-nav: rgba(255, 255, 255, 0.9);
   --app-table: #edf6ff;
+  --app-info-bg: #dff2ff;
+  --app-info-border: #bae6fd;
+  --app-info-text: #075985;
+  --app-success-bg: #e8f4ff;
+  --app-success-border: #93c5fd;
+  --app-success-text: #075985;
+  --app-warning-bg: #f1f7ff;
+  --app-warning-border: #7dd3fc;
+  --app-warning-text: #0369a1;
+  --app-danger-bg: #eff6ff;
+  --app-danger-border: #93c5fd;
+  --app-danger-text: #1d4ed8;
 }
 
 :root[data-panel-theme="ruby"][data-color-mode="light"] {
+  --accent: #be123c;
   --app-bg: #fbf7f8;
   --app-surface: #ffffff;
   --app-surface-muted: #fff1f2;
@@ -59,11 +85,24 @@
   --app-focus: rgba(190, 18, 60, 0.18);
   --app-nav: rgba(255, 255, 255, 0.92);
   --app-table: #fff5f6;
+  --app-info-bg: #fff1f2;
+  --app-info-border: #fecdd3;
+  --app-info-text: #be123c;
+  --app-success-bg: #fff4f5;
+  --app-success-border: #fda4af;
+  --app-success-text: #be123c;
+  --app-warning-bg: #fff7f8;
+  --app-warning-border: #fb7185;
+  --app-warning-text: #9f1239;
+  --app-danger-bg: #ffe4e6;
+  --app-danger-border: #fda4af;
+  --app-danger-text: #be123c;
 }
 
 :root[data-color-mode="dark"] {
   --background: #09090b;
   --foreground: #fafafa;
+  --accent: #60a5fa;
   --app-bg: #09090b;
   --app-surface: #18181b;
   --app-surface-muted: #27272a;
@@ -79,9 +118,22 @@
   --app-table: #1f2937;
   --app-danger-soft: #450a0a;
   --app-danger: #f87171;
+  --app-info-bg: #172554;
+  --app-info-border: #1d4ed8;
+  --app-info-text: #dbeafe;
+  --app-success-bg: #06281d;
+  --app-success-border: #047857;
+  --app-success-text: #d1fae5;
+  --app-warning-bg: #332306;
+  --app-warning-border: #b45309;
+  --app-warning-text: #fef3c7;
+  --app-danger-bg: #3f1010;
+  --app-danger-border: #b91c1c;
+  --app-danger-text: #fee2e2;
 }
 
 :root[data-panel-theme="azure"][data-color-mode="dark"] {
+  --accent: #38bdf8;
   --app-bg: #070d17;
   --app-surface: #101827;
   --app-surface-muted: #172338;
@@ -95,9 +147,22 @@
   --app-focus: rgba(56, 189, 248, 0.24);
   --app-nav: rgba(10, 16, 27, 0.92);
   --app-table: #111d30;
+  --app-info-bg: #082f49;
+  --app-info-border: #0ea5e9;
+  --app-info-text: #e0f2fe;
+  --app-success-bg: #0b2c40;
+  --app-success-border: #0284c7;
+  --app-success-text: #e0f2fe;
+  --app-warning-bg: #102f44;
+  --app-warning-border: #38bdf8;
+  --app-warning-text: #f0f9ff;
+  --app-danger-bg: #172554;
+  --app-danger-border: #3b82f6;
+  --app-danger-text: #dbeafe;
 }
 
 :root[data-panel-theme="ruby"][data-color-mode="dark"] {
+  --accent: #fb7185;
   --app-bg: #13090d;
   --app-surface: #211017;
   --app-surface-muted: #301722;
@@ -111,6 +176,18 @@
   --app-focus: rgba(251, 113, 133, 0.24);
   --app-nav: rgba(24, 11, 16, 0.92);
   --app-table: #2a121b;
+  --app-info-bg: #4a1020;
+  --app-info-border: #e11d48;
+  --app-info-text: #ffe4e6;
+  --app-success-bg: #3b101c;
+  --app-success-border: #be123c;
+  --app-success-text: #ffe4e6;
+  --app-warning-bg: #451724;
+  --app-warning-border: #fb7185;
+  --app-warning-text: #fff1f2;
+  --app-danger-bg: #4c0519;
+  --app-danger-border: #e11d48;
+  --app-danger-text: #ffe4e6;
 }
 
 @theme inline {
@@ -190,16 +267,97 @@ body {
   color: var(--app-primary) !important;
 }
 
-:root[data-color-mode="dark"] .text-blue-900 {
-  color: #eff6ff !important;
+.bg-blue-50,
+.bg-blue-100 {
+  background-color: var(--app-info-bg) !important;
 }
 
-:root[data-color-mode="dark"] .text-emerald-900 {
-  color: #ecfdf5 !important;
+.hover\:bg-blue-50:hover,
+.hover\:bg-blue-100:hover {
+  background-color: var(--app-info-bg) !important;
 }
 
-:root[data-color-mode="dark"] .text-amber-900 {
-  color: #fffbeb !important;
+.border-blue-200,
+.border-blue-300 {
+  border-color: var(--app-info-border) !important;
+}
+
+.text-blue-700,
+.text-blue-800,
+.text-blue-900 {
+  color: var(--app-info-text) !important;
+}
+
+.bg-emerald-50,
+.bg-emerald-100 {
+  background-color: var(--app-success-bg) !important;
+}
+
+.hover\:bg-emerald-50:hover,
+.hover\:bg-emerald-100:hover {
+  background-color: var(--app-success-bg) !important;
+}
+
+.border-emerald-200,
+.border-emerald-300 {
+  border-color: var(--app-success-border) !important;
+}
+
+.text-emerald-600,
+.text-emerald-700,
+.text-emerald-800,
+.text-emerald-900 {
+  color: var(--app-success-text) !important;
+}
+
+.bg-amber-50,
+.bg-amber-100 {
+  background-color: var(--app-warning-bg) !important;
+}
+
+.hover\:bg-amber-50:hover,
+.hover\:bg-amber-100:hover {
+  background-color: var(--app-warning-bg) !important;
+}
+
+.border-amber-200,
+.border-amber-300 {
+  border-color: var(--app-warning-border) !important;
+}
+
+.text-amber-600,
+.text-amber-700,
+.text-amber-800,
+.text-amber-900 {
+  color: var(--app-warning-text) !important;
+}
+
+.bg-red-50,
+.bg-red-100 {
+  background-color: var(--app-danger-bg) !important;
+}
+
+.border-red-200,
+.border-red-300,
+.border-red-800 {
+  border-color: var(--app-danger-border) !important;
+}
+
+.hover\:bg-red-50:hover,
+.hover\:bg-red-100:hover {
+  background-color: var(--app-danger-bg) !important;
+}
+
+.hover\:text-red-600:hover,
+.hover\:text-red-700:hover {
+  color: var(--app-danger-text) !important;
+}
+
+.text-red-300,
+.text-red-600,
+.text-red-700,
+.text-red-800 {
+  color: var(--app-danger-text) !important;
 }
 
 .focus\:border-blue-500:focus {
