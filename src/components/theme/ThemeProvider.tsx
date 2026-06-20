@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-export type PanelTheme = 'classic' | 'fresh' | 'graphite';
+export type PanelTheme = 'classic' | 'azure' | 'ruby';
 export type ColorMode = 'light' | 'dark';
 
 type ThemeContextValue = {
@@ -21,7 +21,7 @@ function readInitialTheme(): { panelTheme: PanelTheme; colorMode: ColorMode } {
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<ThemeContextValue>;
     return {
-      panelTheme: stored.panelTheme === 'fresh' || stored.panelTheme === 'graphite' ? stored.panelTheme : 'classic',
+      panelTheme: stored.panelTheme === 'azure' || stored.panelTheme === 'ruby' ? stored.panelTheme : 'classic',
       colorMode: stored.colorMode === 'dark' ? 'dark' : 'light',
     };
   } catch {

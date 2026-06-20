@@ -207,7 +207,7 @@ export function LabelSettingsForm({
                 Speichere die aktuellen Größen-, Abstand- und Schriftwerte als abrufbare Vorlage.
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="grid gap-2 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-center lg:w-[360px]">
               <input
                 type="text"
                 value={templateName}
@@ -219,9 +219,10 @@ export function LabelSettingsForm({
                 type="button"
                 onClick={handleSaveTemplate}
                 disabled={templatePending}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60"
+                className="h-10 whitespace-nowrap rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60"
+                title="Vorlage speichern"
               >
-                Vorlage speichern
+                Speichern
               </button>
             </div>
           </div>

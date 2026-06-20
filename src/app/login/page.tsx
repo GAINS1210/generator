@@ -3,15 +3,18 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { createClient } from '@/lib/supabase/browser';
-
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirectTo') || '/products';
+  const requestedRedirect = searchParams.get('redirectTo');
+  const redirectTo =
+    requestedRedirect?.startsWith('/') && !requestedRedirect.startsWith('//')
+      ? requestedRedirect
+      : '/';
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -21,27 +24,23 @@ function LoginForm() {
     setPending(true);
 
     try {
-      const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, remember }),
       });
+      const payload = await response.json().catch(() => null) as { error?: string } | null;
 
-      if (signInError) {
-        setError(signInError.message);
+      if (!response.ok) {
+        setError(payload?.error ?? 'Anmeldung fehlgeschlagen.');
         setPending(false);
         return;
       }
 
-      // Refresh so the proxy sees the new session cookie, then navigate.
       router.replace(redirectTo);
       router.refresh();
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'Verbindung zu Supabase fehlgeschlagen. Bitte Env-Vars prüfen.',
-      );
+    } catch {
+      setError('Anmeldung fehlgeschlagen. Bitte Verbindung prüfen.');
       setPending(false);
     }
   }
@@ -49,30 +48,28 @@ function LoginForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-8 shadow-sm"
     >
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Anmelden
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Pricetag Generator – interner Zugang
+        <h1 className="text-xl font-semibold text-zinc-900">Anmelden</h1>
+        <p className="text-sm text-zinc-500">
+          MuscleZone Preisschild-Generator
         </p>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-        E-Mail
+      <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
+        Login
         <input
-          type="email"
+          type="text"
           required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="rounded-md border border-zinc-300 px-3 py-2 text-base text-zinc-900 outline-none focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+      <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
         Passwort
         <input
           type="password"
@@ -80,20 +77,32 @@ function LoginForm() {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded-md border border-zinc-300 px-3 py-2 text-base text-zinc-900 outline-none focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
+          className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
       </label>
 
+      <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(e) => setRemember(e.target.checked)}
+          className="h-4 w-4 accent-blue-600"
+        />
+        Eingeloggt bleiben
+      </label>
+
       {error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
       ) : null}
 
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+        className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
       >
-        {pending ? 'Anmelden …' : 'Anmelden'}
+        {pending ? 'Anmelden ...' : 'Anmelden'}
       </button>
     </form>
   );
@@ -101,7 +110,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 dark:bg-black">
+    <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4">
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>

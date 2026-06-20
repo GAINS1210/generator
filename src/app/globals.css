@@ -29,36 +29,36 @@
   --app-danger: #dc2626;
 }
 
-:root[data-panel-theme="fresh"][data-color-mode="light"] {
-  --app-bg: #f3fbf8;
+:root[data-panel-theme="azure"][data-color-mode="light"] {
+  --app-bg: #f5f9ff;
   --app-surface: #ffffff;
-  --app-surface-muted: #e7f6f1;
-  --app-text: #10201c;
-  --app-muted: #4f6760;
-  --app-soft: #78918a;
-  --app-border: #cfe5de;
-  --app-primary: #0f766e;
-  --app-primary-hover: #115e59;
-  --app-primary-soft: #ccfbf1;
-  --app-focus: rgba(15, 118, 110, 0.18);
+  --app-surface-muted: #eaf3ff;
+  --app-text: #111827;
+  --app-muted: #53657a;
+  --app-soft: #8291a5;
+  --app-border: #cfdded;
+  --app-primary: #0284c7;
+  --app-primary-hover: #0369a1;
+  --app-primary-soft: #dff2ff;
+  --app-focus: rgba(2, 132, 199, 0.18);
   --app-nav: rgba(255, 255, 255, 0.9);
-  --app-table: #eef8f4;
+  --app-table: #edf6ff;
 }
 
-:root[data-panel-theme="graphite"][data-color-mode="light"] {
-  --app-bg: #f6f3ee;
-  --app-surface: #fffaf1;
-  --app-surface-muted: #ede7dc;
-  --app-text: #211d18;
-  --app-muted: #655b4e;
-  --app-soft: #978a7a;
-  --app-border: #ded3c1;
-  --app-primary: #b45309;
-  --app-primary-hover: #92400e;
-  --app-primary-soft: #fed7aa;
-  --app-focus: rgba(180, 83, 9, 0.18);
-  --app-nav: rgba(255, 250, 241, 0.92);
-  --app-table: #f1eadf;
+:root[data-panel-theme="ruby"][data-color-mode="light"] {
+  --app-bg: #fbf7f8;
+  --app-surface: #ffffff;
+  --app-surface-muted: #fff1f2;
+  --app-text: #1f1719;
+  --app-muted: #67575d;
+  --app-soft: #9b8990;
+  --app-border: #ead3da;
+  --app-primary: #be123c;
+  --app-primary-hover: #9f1239;
+  --app-primary-soft: #ffe4e6;
+  --app-focus: rgba(190, 18, 60, 0.18);
+  --app-nav: rgba(255, 255, 255, 0.92);
+  --app-table: #fff5f6;
 }
 
 :root[data-color-mode="dark"] {
@@ -81,36 +81,36 @@
   --app-danger: #f87171;
 }
 
-:root[data-panel-theme="fresh"][data-color-mode="dark"] {
-  --app-bg: #071512;
-  --app-surface: #0f2420;
-  --app-surface-muted: #16352f;
-  --app-text: #ecfdf5;
-  --app-muted: #9fc8bd;
-  --app-soft: #669084;
-  --app-border: #24564d;
-  --app-primary: #5eead4;
-  --app-primary-hover: #2dd4bf;
-  --app-primary-soft: #134e4a;
-  --app-focus: rgba(94, 234, 212, 0.22);
-  --app-nav: rgba(15, 36, 32, 0.92);
-  --app-table: #12312b;
+:root[data-panel-theme="azure"][data-color-mode="dark"] {
+  --app-bg: #070d17;
+  --app-surface: #101827;
+  --app-surface-muted: #172338;
+  --app-text: #f4f8ff;
+  --app-muted: #aab8cc;
+  --app-soft: #708198;
+  --app-border: #26364f;
+  --app-primary: #38bdf8;
+  --app-primary-hover: #0ea5e9;
+  --app-primary-soft: #0c4a6e;
+  --app-focus: rgba(56, 189, 248, 0.24);
+  --app-nav: rgba(10, 16, 27, 0.92);
+  --app-table: #111d30;
 }
 
-:root[data-panel-theme="graphite"][data-color-mode="dark"] {
-  --app-bg: #11100d;
-  --app-surface: #1f1b15;
-  --app-surface-muted: #2d261b;
-  --app-text: #fff7ed;
-  --app-muted: #d6c2a3;
-  --app-soft: #9f8a69;
-  --app-border: #493b27;
-  --app-primary: #f59e0b;
-  --app-primary-hover: #d97706;
-  --app-primary-soft: #78350f;
-  --app-focus: rgba(245, 158, 11, 0.22);
-  --app-nav: rgba(31, 27, 21, 0.92);
-  --app-table: #2a241b;
+:root[data-panel-theme="ruby"][data-color-mode="dark"] {
+  --app-bg: #13090d;
+  --app-surface: #211017;
+  --app-surface-muted: #301722;
+  --app-text: #fff7f8;
+  --app-muted: #d7b4be;
+  --app-soft: #9f7582;
+  --app-border: #4c2533;
+  --app-primary: #fb7185;
+  --app-primary-hover: #f43f5e;
+  --app-primary-soft: #881337;
+  --app-focus: rgba(251, 113, 133, 0.24);
+  --app-nav: rgba(24, 11, 16, 0.92);
+  --app-table: #2a121b;
 }
 
 @theme inline {
@@ -188,6 +188,18 @@ body {
 .text-blue-600,
 .hover\:text-blue-600:hover {
   color: var(--app-primary) !important;
+}
+
+:root[data-color-mode="dark"] .text-blue-900 {
+  color: #eff6ff !important;
+}
+
+:root[data-color-mode="dark"] .text-emerald-900 {
+  color: #ecfdf5 !important;
+}
+
+:root[data-color-mode="dark"] .text-amber-900 {
+  color: #fffbeb !important;
 }
 
 .focus\:border-blue-500:focus {

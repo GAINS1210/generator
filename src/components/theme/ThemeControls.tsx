@@ -5,8 +5,8 @@ import { usePanelTheme } from '@/components/theme/ThemeProvider';
 
 const THEMES: { value: PanelTheme; label: string; swatches: string[] }[] = [
   { value: 'classic', label: 'Klar', swatches: ['#2563eb', '#f8fafc', '#18181b'] },
-  { value: 'fresh', label: 'Frisch', swatches: ['#0f766e', '#ecfdf5', '#134e4a'] },
-  { value: 'graphite', label: 'Graphit', swatches: ['#d97706', '#27272a', '#f5f5f4'] },
+  { value: 'azure', label: 'Azur', swatches: ['#0ea5e9', '#eef6ff', '#0f172a'] },
+  { value: 'ruby', label: 'Rubin', swatches: ['#e11d48', '#fff1f2', '#1f1719'] },
 ];
 
 const MODES: { value: ColorMode; label: string }[] = [
@@ -36,7 +36,7 @@ export function ThemeControls({ compact = false }: { compact?: boolean }) {
               {theme.swatches.map((swatch) => (
                 <span
                   key={swatch}
-                  className="h-3 w-3 rounded-full border border-white"
+                  className="h-3 w-3 rounded-full border border-white dark:border-zinc-700"
                   style={{ backgroundColor: swatch }}
                 />
               ))}
